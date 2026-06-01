@@ -1,0 +1,247 @@
+{
+  "_description": "Brewery SCADA OPC UA 变量映射配置 - 前端 Key → PLC OPC UA Node ID",
+  "_version": "3.0",
+  "_opcua_server": "opc.tcp://localhost:4840",
+  "_namespace": "Application.PLC_PRG",
+
+  "variables": {
+    "mashing": {
+      "description": "糖化工段变量",
+      "tags": {
+        "PLC_PRG.fbMash.rTemp_PV": {
+          "address": "Application.PLC_PRG.fbMash.rTemp_PV",
+          "type": "REAL",
+          "unit": "°C",
+          "range": [0, 120],
+          "description": "糖化锅当前温度",
+          "alarm_high": 80,
+          "alarm_critical": 85
+        },
+        "PLC_PRG.fbMash.rSet_Temp_Sacc": {
+          "address": "Application.PLC_PRG.fbMash.rSet_Temp_Sacc",
+          "type": "REAL",
+          "unit": "°C",
+          "range": [50, 80],
+          "description": "糖化设定温度"
+        },
+        "PLC_PRG.fbMash.eStep": {
+          "address": "Application.PLC_PRG.fbMash.eStep",
+          "type": "INT",
+          "range": [0, 5],
+          "description": "当前工艺步骤 (0=待机,1=进水,2=蛋白休止,3=糖化,4=灭酶,5=完成)"
+        },
+        "PLC_PRG.fbMash.bCmd_Mixer": {
+          "address": "Application.PLC_PRG.fbMash.bCmd_Mixer",
+          "type": "BOOL",
+          "description": "搅拌器运行状态"
+        },
+        "PLC_PRG.fbMash.rWaterFlow_PV": {
+          "address": "Application.PLC_PRG.fbMash.rWaterFlow_PV",
+          "type": "REAL",
+          "unit": "L/min",
+          "range": [0, 200],
+          "description": "进水流量",
+          "enabled": false
+        }
+      }
+    },
+
+    "boiling": {
+      "description": "煮沸工段变量",
+      "tags": {
+        "PLC_PRG.fbBoil.rTemp_PV": {
+          "address": "Application.PLC_PRG.fbBoil.rTemp_PV",
+          "type": "REAL",
+          "unit": "°C",
+          "range": [0, 120],
+          "description": "煮沸锅当前温度",
+          "alarm_high": 105,
+          "alarm_critical": 110
+        },
+        "PLC_PRG.fbBoil.bBoilingActive": {
+          "address": "Application.PLC_PRG.fbBoil.bBoilingActive",
+          "type": "BOOL",
+          "description": "沸腾进行中"
+        },
+        "PLC_PRG.fbBoil.tTotalBoilTime": {
+          "address": "Application.PLC_PRG.fbBoil.tTotalBoilTime",
+          "type": "TIME",
+          "unit": "s",
+          "description": "总煮沸时间 (秒)"
+        },
+        "PLC_PRG.fbBoil.tElapsedTime": {
+          "address": "Application.PLC_PRG.fbBoil.tElapsedTime",
+          "type": "TIME",
+          "unit": "s",
+          "description": "已用时间 (秒)"
+        },
+        "PLC_PRG.fbBoil.bCmd_HopAddition": {
+          "address": "Application.PLC_PRG.fbBoil.bCmd_HopAddition",
+          "type": "BOOL",
+          "description": "酒花添加信号",
+          "enabled": false
+        }
+      }
+    },
+
+    "lautering": {
+      "description": "过滤工段变量",
+      "tags": {
+        "PLC_PRG.fbLauter.iStep": {
+          "address": "Application.PLC_PRG.fbLauter.iStep",
+          "type": "INT",
+          "range": [0, 4],
+          "description": "过滤步骤"
+        },
+        "PLC_PRG.fbLauter.bPump_Recirc": {
+          "address": "Application.PLC_PRG.fbLauter.bPump_Recirc",
+          "type": "BOOL",
+          "description": "循环泵运行"
+        },
+        "PLC_PRG.fbLauter.bValve_Sparge": {
+          "address": "Application.PLC_PRG.fbLauter.bValve_Sparge",
+          "type": "BOOL",
+          "description": "洗糟阀开启"
+        },
+        "PLC_PRG.fbLauter.rDiffPress": {
+          "address": "Application.PLC_PRG.fbLauter.rDiffPress",
+          "type": "REAL",
+          "unit": "Bar",
+          "range": [0, 5],
+          "description": "压差",
+          "enabled": false,
+          "alarm_high": 3.0
+        }
+      }
+    },
+
+    "fermentation": {
+      "description": "发酵工段变量",
+      "tags": {
+        "PLC_PRG.fbFerm_1.rTemp_PV": {
+          "address": "Application.PLC_PRG.fbFerm_1.rTemp_PV",
+          "type": "REAL",
+          "unit": "°C",
+          "range": [-5, 30],
+          "description": "发酵罐当前温度",
+          "alarm_high": 25,
+          "alarm_low": 0
+        },
+        "PLC_PRG.fbFerm_1.rPressure_PV": {
+          "address": "Application.PLC_PRG.fbFerm_1.rPressure_PV",
+          "type": "REAL",
+          "unit": "Bar",
+          "range": [0, 5],
+          "description": "罐内压力",
+          "alarm_high": 3.5,
+          "alarm_critical": 4.0
+        },
+        "PLC_PRG.fbFerm_1.bAlarm_HighPres": {
+          "address": "Application.PLC_PRG.fbFerm_1.bAlarm_HighPres",
+          "type": "BOOL",
+          "description": "高压告警"
+        },
+        "PLC_PRG.fbFerm_1.rpH_PV": {
+          "address": "Application.PLC_PRG.fbFerm_1.rpH_PV",
+          "type": "REAL",
+          "range": [0, 14],
+          "description": "pH 值",
+          "enabled": false
+        },
+        "PLC_PRG.fbFerm_1.rDens_PV": {
+          "address": "Application.PLC_PRG.fbFerm_1.rDens_PV",
+          "type": "REAL",
+          "unit": "°Plato",
+          "range": [0, 25],
+          "description": "麦汁浓度 (糖度)",
+          "enabled": false
+        }
+      }
+    },
+
+    "cip": {
+      "description": "CIP 清洗工段变量",
+      "tags": {
+        "PLC_PRG.fbCIP.sStatus": {
+          "address": "Application.PLC_PRG.fbCIP.sStatus",
+          "type": "STRING",
+          "description": "CIP 当前状态 (Idle/Cleaning/Rinsing/Draining)"
+        },
+        "PLC_PRG.fbCIP.bPump_CIP": {
+          "address": "Application.PLC_PRG.fbCIP.bPump_CIP",
+          "type": "BOOL",
+          "description": "CIP 泵运行"
+        },
+        "PLC_PRG.fbCIP.tChemTime": {
+          "address": "Application.PLC_PRG.fbCIP.tChemTime",
+          "type": "TIME",
+          "unit": "s",
+          "description": "化学清洗时间 (秒)"
+        },
+        "PLC_PRG.fbCIP.rChemLevel": {
+          "address": "Application.PLC_PRG.fbCIP.rChemLevel",
+          "type": "REAL",
+          "unit": "%",
+          "range": [0, 100],
+          "description": "化学剂余量",
+          "enabled": false,
+          "alarm_low": 10
+        }
+      }
+    },
+
+    "raw_materials": {
+      "description": "原料处理变量 (预留扩展)",
+      "tags": {
+        "PLC_PRG.fbRaw.rWeight_Ton": {
+          "address": "Application.PLC_PRG.fbRaw.rWeight_Ton",
+          "type": "REAL",
+          "unit": "Ton",
+          "range": [0, 50],
+          "description": "原料仓重量",
+          "enabled": false
+        },
+        "PLC_PRG.fbRaw.rRPM_Mill": {
+          "address": "Application.PLC_PRG.fbRaw.rRPM_Mill",
+          "type": "REAL",
+          "unit": "RPM",
+          "range": [0, 3000],
+          "description": "粉碎机转速",
+          "enabled": false
+        },
+        "PLC_PRG.fbRaw.bRunning_Mill": {
+          "address": "Application.PLC_PRG.fbRaw.bRunning_Mill",
+          "type": "BOOL",
+          "description": "粉碎机运行",
+          "enabled": false
+        }
+      }
+    },
+
+    "packaging": {
+      "description": "包装工段变量 (预留扩展)",
+      "tags": {
+        "PLC_PRG.fbPack.rSpeed_BPH": {
+          "address": "Application.PLC_PRG.fbPack.rSpeed_BPH",
+          "type": "REAL",
+          "unit": "瓶/小时",
+          "range": [0, 36000],
+          "description": "灌装速度",
+          "enabled": false
+        },
+        "PLC_PRG.fbPack.diCount_Bottles": {
+          "address": "Application.PLC_PRG.fbPack.diCount_Bottles",
+          "type": "DINT",
+          "description": "灌装计数",
+          "enabled": false
+        },
+        "PLC_PRG.fbPack.sStatus": {
+          "address": "Application.PLC_PRG.fbPack.sStatus",
+          "type": "STRING",
+          "description": "包装线状态",
+          "enabled": false
+        }
+      }
+    }
+  }
+}

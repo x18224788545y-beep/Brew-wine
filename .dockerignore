@@ -1,0 +1,27 @@
+# Python 虚拟环境
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+
+# 数据文件
+users.json
+brewery_data.json
+.ngrok_token
+.tunnel_config.json
+
+# 临时文件
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore

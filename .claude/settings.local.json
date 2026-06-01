@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell -Command \"Start-Process 'd:\\\\Trae CN\\\\brew wine\\\\start.bat' -Verb RunAs\")",
+      "Bash(cmd /c \"echo %TEMP%\")",
+      "Bash(cmd /c \"echo %~dp0\")",
+      "Bash(cmd /v:on /c \"set TEMP\")"
+    ]
+  }
+}

@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Brew — 智能酿酒产线监控系统</title>
+  <meta name="description" content="Smart Brew 是新一代智能酿酒产线 SCADA 监控系统，实现从原料到包装的全流程实时监控。">
+  <meta name="keywords" content="酿酒,SCADA,工业监控,PLC,智能制造,啤酒">
+  <meta property="og:title" content="Smart Brew — 智能酿酒产线监控系统">
+  <meta property="og:description" content="新一代智能酿酒产线 SCADA 监控系统">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f172a'/><text x='32' y='44' font-size='36' text-anchor='middle' font-family='sans-serif' font-weight='900' fill='%2306b6d4'>S</text></svg>">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 400:'#22d3ee',500:'#06b6d4',600:'#0891b2',700:'#0e7490',800:'#155e75',900:'#164e63',950:'#083344' }
+          },
+          fontFamily: {
+            sans: ['Inter','Noto Sans SC','system-ui','sans-serif'],
+            mono: ['JetBrains Mono','Fira Code','monospace']
+          },
+          animation: {
+            'fade-in':'fadeIn .6s ease-out',
+            'fade-in-up':'fadeInUp .8s ease-out',
+            'fade-in-down':'fadeInDown .6s ease-out',
+            'pulse-glow':'pulseGlow 2s infinite',
+            'float':'float 6s ease-in-out infinite',
+            'gradient':'gradient 8s ease infinite'
+          },
+          keyframes: {
+            fadeIn:{'0%':{opacity:'0'},'100%':{opacity:'1'}},
+            fadeInUp:{'0%':{opacity:'0',transform:'translateY(30px)'},'100%':{opacity:'1',transform:'translateY(0)'}},
+            fadeInDown:{'0%':{opacity:'0',transform:'translateY(-20px)'},'100%':{opacity:'1',transform:'translateY(0)'}},
+            pulseGlow:{'0%,100%':{boxShadow:'0 0 5px rgba(6,182,212,.4)'},'50%':{boxShadow:'0 0 20px rgba(6,182,212,.8)'}},
+            float:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-20px)'}},
+            gradient:{'0%':{backgroundPosition:'0% 50%'},'50%':{backgroundPosition:'100% 50%'},'100%':{backgroundPosition:'0% 50%'}}
+          }
+        }
+      }
+    }
+  <\/script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    html{scroll-behavior:smooth}
+    body{background:#030712;color:#fff;font-family:'Inter','Noto Sans SC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    ::selection{background:rgba(6,182,212,.3);color:#fff}
+    ::-webkit-scrollbar{width:6px}
+    ::-webkit-scrollbar-track{background:#111827}
+    ::-webkit-scrollbar-thumb{background:#374151;border-radius:99px}
+    ::-webkit-scrollbar-thumb:hover{background:#4b5563}
+
+    .btn-primary{display:inline-flex;align-items:center;justify-content:center;padding:.875rem 2.5rem;border-radius:.75rem;background:linear-gradient(135deg,#06b6d4,#2563eb);color:#fff;font-weight:600;font-size:1rem;transition:all .3s;box-shadow:0 4px 20px rgba(6,182,212,.25);cursor:pointer;border:none;text-decoration:none}
+    .btn-primary:hover{background:linear-gradient(135deg,#22d3ee,#3b82f6);box-shadow:0 6px 30px rgba(6,182,212,.4);transform:translateY(-1px)}
+    .btn-primary:active{transform:scale(.98)}
+    .btn-secondary{display:inline-flex;align-items:center;justify-content:center;padding:.875rem 2.5rem;border-radius:.75rem;border:1px solid #4b5563;background:rgba(255,255,255,.05);color:#fff;font-weight:600;font-size:1rem;transition:all .3s;cursor:pointer;text-decoration:none;backdrop-filter:blur(12px)}
+    .btn-secondary:hover{background:rgba(255,255,255,.1);border-color:#6b7280}
+    .btn-secondary:active{transform:scale(.98)}
+    .glass-card{background:rgba(31,41,55,.4);backdrop-filter:blur(20px);border:1px solid rgba(75,85,99,.3);border-radius:1rem}
+    .section-heading{font-size:2.25rem;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+    @media(min-width:768px){.section-heading{font-size:3rem}}
+    @media(min-width:1024px){.section-heading{font-size:3.75rem}}
+    .gradient-text{background:linear-gradient(135deg,#22d3ee,#60a5fa,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:300% 300%;animation:gradient 8s ease infinite}
+    .glow-border{box-shadow:0 0 30px rgba(6,182,212,.1),inset 0 0 30px rgba(6,182,212,.05)}
+    .grid-bg{background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:60px 60px}
+
+    .animate-on-scroll{opacity:0;transform:translateY(30px);transition:all .8s cubic-bezier(.16,1,.3,1)}
+    .animate-on-scroll.visible{opacity:1;transform:translateY(0)}
+
+    .bg-300{background-size:300% 300%}
+    .text-balance{text-wrap:balance}
+
+    /* Page transitions */
+    .page{display:none}
+    .page.active{display:block;animation:fadeIn .4s ease-out}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  </style>
+</head>
+<body class="min-h-screen bg-gray-950 text-white overflow-x-hidden">
+  <div id="app"></div>
+
+  <script>
+  // ============================================================
+  // SMART BREW - Complete Single-Page Application
+  // ============================================================
+
+  // --- Configuration ---
+  const factoryZones = [
+    {
+      id:'raw', title:'原料处理工段', enTitle:'Raw Materials Handling',
+      color:'text-gray-400', borderColor:'border-l-gray-500', dotColor:'bg-gray-400',
+      bgGradient:'from-gray-800/60 to-gray-900/80',
+      units:[
+        {id:'fbSilo',name:'原料仓',tags:['rWeight_Ton','sStatus'],icon:'🏭'},
+        {id:'fbMilling',name:'粉碎机组',tags:['rRPM','rCurrent'],icon:'⚙️'}
+      ]
+    },
+    {
+      id:'brewhouse', title:'热工糖化车间', enTitle:'Brewhouse & Heating',
+      color:'text-orange-500', borderColor:'border-l-orange-500', dotColor:'bg-orange-500',
+      bgGradient:'from-orange-900/10 to-gray-900/80',
+      units:[
+        {id:'fbMashing',name:'糖化锅',tags:['rTemp','sStatus'],icon:'🔥'},
+        {id:'fbLautering',name:'过滤槽',tags:['rDiffPress','bPump'],icon:'🚿'},
+        {id:'fbBoiling',name:'煮沸锅',tags:['rTemp','bHeating'],icon:'♨️'},
+        {id:'fbWhirlpool',name:'回旋沉淀',tags:['iState','sStatus'],icon:'🌪️'},
+        {id:'fbWortCooling',name:'麦汁冷却',tags:['rInletTemp','rOutletTemp'],icon:'❄️'}
+      ]
+    },
+    {
+      id:'cellar', title:'冷工发酵车间', enTitle:'Cold Block / Cellar',
+      color:'text-blue-500', borderColor:'border-l-blue-500', dotColor:'bg-blue-500',
+      bgGradient:'from-blue-900/10 to-gray-900/80',
+      units:[
+        {id:'fbAeration',name:'充氧装置',tags:['rAirFlow','rPress'],icon:'💨'},
+        {id:'fbFermentation',name:'发酵罐群',tags:['rTemp','rPressure'],icon:'🍺'},
+        {id:'fbMaturation',name:'熟化罐',tags:['rTemp','iDaysRemaining'],icon:'⏳'},
+        {id:'fbFiltration',name:'膜过滤机',tags:['rTurbidityOut','rDiffPress'],icon:'🧬'},
+        {id:'fbCarbonation',name:'碳化混合',tags:['rCO2_Vol','rCO2_Flow'],icon:'🫧'}
+      ]
+    },
+    {
+      id:'packaging', title:'包装成品车间', enTitle:'Packaging Line',
+      color:'text-green-500', borderColor:'border-l-green-500', dotColor:'bg-green-500',
+      bgGradient:'from-green-900/10 to-gray-900/80',
+      units:[
+        {id:'fbFilling',name:'灌装机',tags:['rSpeedBPH','diCount'],icon:'🍾'},
+        {id:'fbLabeling',name:'贴标机',tags:['rServoPos','iLabels'],icon:'🏷️'},
+        {id:'fbPacking',name:'装箱机',tags:['iBoxCount','sStatus'],icon:'📦'}
+      ]
+    }
+  ];
+
+  // --- App State ---
+  const state = {
+    route: window.location.hash ? window.location.hash.slice(1) : '/',
+    activeTab: 'overview',
+    realtimeData: {},
+    isConnected: true,
+    user: localStorage.getItem('sb_user') ? JSON.parse(localStorage.getItem('sb_user')) : null,
+    isAuthenticated: !!localStorage.getItem('sb_auth'),
+    mobileMenuOpen: false,
+    showUserMenu: false,
+    loginLoading: false,
+    loginError: '',
+    loginForm: { username: '', password: '' },
+    countUpValues: [0,0,0,0]
+  };
+
+  // --- Reactivity ---
+  const listeners = {};
+  function watch(key, fn) { (listeners[key] = listeners[key] || []).push(fn); }
+  function notify(key) { (listeners[key] || []).forEach(fn => fn()); }
+
+  function navigate(path, replace = false) {
+    state.route = path;
+    if (replace) {
+      window.history.replaceState(null, '', '#' + path);
+    } else {
+      window.location.hash = path;
+    }
+    state.activeTab = 'overview';
+    state.mobileMenuOpen = false;
+    notify('route');
+  }
+
+  function setActiveTab(tab) {
+    state.activeTab = tab;
+    notify('activeTab');
+  }
+
+  // --- Auth ---
+  function login() {
+    const { username, password } = state.loginForm;
+    if (!username.trim() || !password.trim()) {
+      state.loginError = '请输入用户名和密码';
+      notify('loginError');
+      return;
+    }
+    state.loginLoading = true;
+    notify('loginLoading');
+    setTimeout(() => {
+      const u = { name: username, role: 'operator', loginAt: new Date().toISOString() };
+      state.user = u;
+      state.isAuthenticated = true;
+      localStorage.setItem('sb_auth', 'true');
+      localStorage.setItem('sb_user', JSON.stringify(u));
+      state.loginLoading = false;
+      state.loginError = '';
+      notify('auth');
+      navigate('dashboard', true);
+    }, 600);
+  }
+
+  function logout() {
+    state.user = null;
+    state.isAuthenticated = false;
+    localStorage.removeItem('sb_auth');
+    localStorage.removeItem('sb_user');
+    if (window._realtimeInterval) { clearInterval(window._realtimeInterval); window._realtimeInterval = null; }
+    notify('auth');
+    navigate('/');
+  }
+
+  // --- Realtime Data ---
+  function genMock(tag) {
+    if(tag.includes('Temp')) return (20+Math.random()*60).toFixed(1)+' ℃';
+    if(tag.includes('Press')||tag.includes('DiffPress')) return (0.5+Math.random()*2.5).toFixed(2)+' Bar';
+    if(tag==='sStatus'||tag==='iState') return Math.random()>.15?'RUNNING':'IDLE';
+    if(tag==='bPump'||tag==='bHeating') return Math.random()>.2?'ON':'OFF';
+    if(tag.includes('Flow')) return (10+Math.random()*90).toFixed(1)+' L/min';
+    if(tag.includes('RPM')||tag.includes('Speed')) return (800+Math.random()*1200).toFixed(0)+' RPM';
+    if(tag.includes('Current')) return (20+Math.random()*60).toFixed(1)+' A';
+    if(tag.includes('Weight')) return (10+Math.random()*30).toFixed(1)+' Ton';
+    if(tag.includes('Days')) return Math.floor(Math.random()*14)+' 天';
+    if(tag.includes('Count')||tag.includes('Labels')||tag.includes('Box')) return Math.floor(Math.random()*9999).toString();
+    if(tag.includes('Vol')) return (1.5+Math.random()*2).toFixed(2)+' Vol';
+    if(tag.includes('Turbidity')) return (0.1+Math.random()*.5).toFixed(2)+' NTU';
+    if(tag.includes('ServoPos')) return (Math.random()*360).toFixed(1)+'°';
+    return (Math.random()*100).toFixed(1);
+  }
+
+  function startRealtime() {
+    if(window._realtimeInterval) return;
+    function tick() {
+      const d = {};
+      factoryZones.forEach(z => z.units.forEach(u => {
+        d[u.id] = {};
+        u.tags.forEach(t => d[u.id][t] = genMock(t));
+      }));
+      state.realtimeData = d;
+      state.isConnected = true;
+      notify('realtime');
+    }
+    tick();
+    window._realtimeInterval = setInterval(tick, 2000);
+  }
+
+  function getStatus(unitId) {
+    const d = state.realtimeData[unitId];
+    if(!d) return 'idle';
+    const s = d['sStatus']||d['iState']||'';
+    return s==='RUNNING'?'running':'idle';
+  }
+
+  function countRunning() {
+    let c = 0;
+    for(const id in state.realtimeData) {
+      const d = state.realtimeData[id];
+      if((d['sStatus']||d['iState']||'')==='RUNNING') c++;
+    }
+    return c;
+  }
+
+  function totalUnits() {
+    return factoryZones.reduce((s,z) => s+z.units.length, 0);
+  }
+
+  // --- Scroll Animation ---
+  function initScrollAnimation() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+    document.querySelectorAll('.animate-on-scroll').forEach(el => obs.observe(el));
+  }
+
+  // --- Render Functions ---
+  function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for(const [k,v] of Object.entries(attrs)) {
+      if(k === 'className') el.className = v;
+      else if(k === 'innerHTML') el.innerHTML = v;
+      else if(k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if(k === 'style' && typeof v === 'string') el.setAttribute('style', v);
+      else el.setAttribute(k, v);
+    }
+    children.forEach(c => {
+      if(typeof c === 'string') el.appendChild(document.createTextNode(c));
+      else if(c instanceof Node) el.appendChild(c);
+    });
+    return el;
+  }
+
+  // --- Landing Page ---
+  function renderLanding() {
+    const app = document.getElementById('app');
+    app.innerHTML = '';
+
+    // Nav
+    const nav = h('nav', {
+      className: 'fixed top-0 left-0 right-0 z-50 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800/50 shadow-lg shadow-black/20'
+    });
+    nav.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16 lg:h-20">
+          <a href="#" onclick="event.preventDefault();navigate('/')" class="flex items-center gap-3 group no-underline">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-cyan-500/25">S</div>
+            <div class="hidden sm:block"><span class="text-white font-black text-lg">SMART</span><span class="text-cyan-400 font-black text-lg">BREW</span></div>
+          </a>
+          <div class="hidden lg:flex items-center gap-8">
+            <a href="#features" class="text-sm text-gray-400 hover:text-white transition-colors font-medium no-underline">功能特性</a>
+            <a href="#how-it-works" class="text-sm text-gray-400 hover:text-white transition-colors font-medium no-underline">工作原理</a>
+            <a href="#stats" class="text-sm text-gray-400 hover:text-white transition-colors font-medium no-underline">系统数据</a>
+            <a href="#" onclick="event.preventDefault();navigate('dashboard')" class="btn-primary text-sm !px-5 !py-2.5 no-underline">进入控制台</a>
+          </div>
+          <button class="lg:hidden p-2 text-gray-400 hover:text-white" onclick="state.mobileMenuOpen=!state.mobileMenuOpen;notify('mobileMenu')">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+        ${state.mobileMenuOpen ? `
+        <div class="lg:hidden pb-4 border-t border-gray-800/50 mt-2 pt-4 space-y-3">
+          <a href="#features" class="block px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg text-sm no-underline">功能特性</a>
+          <a href="#how-it-works" class="block px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg text-sm no-underline">工作原理</a>
+          <a href="#stats" class="block px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg text-sm no-underline">系统数据</a>
+          <a href="#" onclick="event.preventDefault();navigate('dashboard')" class="btn-primary w-full text-center no-underline !py-2.5">进入控制台</a>
+        </div>` : ''}
+      </div>`;
+
+    // Hero
+    const hero = h('section', { className: 'relative min-h-screen flex items-center justify-center overflow-hidden pt-20' });
+    hero.innerHTML = `
+      <div class="absolute inset-0 grid-bg opacity-40"></div>
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+      <div class="absolute bottom-0 right-0 w-[500px] h-[400px] bg-blue-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+      <div class="absolute top-1/4 left-0 w-[400px] h-[300px] bg-purple-500/3 rounded-full blur-[80px] pointer-events-none"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
+        <div class="text-center max-w-4xl mx-auto">
+          <div class="animate-fade-in-down inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-sm font-medium mb-8">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>SCADA System v2.0 现已发布
+          </div>
+          <h1 class="animate-fade-in-up section-heading text-white mb-6 text-balance">
+            下一代<span class="gradient-text">智能酿酒</span><br class="hidden sm:block">产线监控系统
+          </h1>
+          <p class="animate-fade-in-up text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed" style="animation-delay:.15s">
+            从原料处理到成品包装，实时监控每一个生产环节。基于工业 PLC 与云端 SCADA 架构，为精酿啤酒厂提供<span class="text-gray-300 font-medium">毫秒级数据采集</span>、<span class="text-gray-300 font-medium">智能预警</span>与<span class="text-gray-300 font-medium">全流程可视化</span>。
+          </p>
+          <div class="animate-fade-in-up flex flex-col sm:flex-row items-center justify-center gap-4" style="animation-delay:.3s">
+            <a href="#" onclick="event.preventDefault();navigate('dashboard')" class="btn-primary text-lg !px-10 !py-4 no-underline">开始使用 →</a>
+            <a href="#features" class="btn-secondary text-lg !px-10 !py-4 no-underline">了解更多</a>
+          </div>
+          <div class="animate-fade-in-up mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-gray-600" style="animation-delay:.5s">
+            <span>✓ KepServerEX 工业协议</span><span>✓ Codesys PLC 集成</span><span>✓ InfluxDB + Grafana</span><span>✓ 实时数据刷新</span>
+          </div>
+        </div>
+        <div class="animate-fade-in-up mt-16 lg:mt-20 relative max-w-5xl mx-auto" style="animation-delay:.7s">
+          <div class="glass-card p-1 shadow-2xl shadow-cyan-500/5 glow-border">
+            <div class="bg-gray-900 rounded-xl overflow-hidden">
+              <div class="flex items-center gap-2 px-4 py-3 bg-gray-800/50 border-b border-gray-700/50">
+                <div class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500/60"></div><div class="w-3 h-3 rounded-full bg-yellow-500/60"></div><div class="w-3 h-3 rounded-full bg-green-500/60"></div></div>
+                <div class="flex-1 mx-4"><div class="bg-gray-700/50 rounded-md px-4 py-1.5 text-xs text-gray-500 text-center font-mono truncate">app.smartbrew.io/dashboard</div></div>
+              </div>
+              <div class="p-4 lg:p-6 grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-4">
+                <div class="bg-gray-800/40 rounded-lg p-3 lg:p-4 border border-gray-700/30"><div class="flex items-center justify-between mb-2"><span class="text-lg">🔥</span><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div></div><div class="text-xs font-medium text-gray-300 mb-1">糖化锅</div><div class="text-[10px] text-gray-600 font-mono mb-2">fbMashing</div><div class="space-y-1"><div class="flex justify-between text-[10px]"><span class="text-gray-500">rTemp</span><span class="text-cyan-400 font-mono">65.2 ℃</span></div><div class="flex justify-between text-[10px]"><span class="text-gray-500">sStatus</span><span class="text-cyan-400 font-mono">RUNNING</span></div></div></div>
+                <div class="bg-gray-800/40 rounded-lg p-3 lg:p-4 border border-gray-700/30"><div class="flex items-center justify-between mb-2"><span class="text-lg">🍺</span><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div></div><div class="text-xs font-medium text-gray-300 mb-1">发酵罐群</div><div class="text-[10px] text-gray-600 font-mono mb-2">fbFermentation</div><div class="space-y-1"><div class="flex justify-between text-[10px]"><span class="text-gray-500">rTemp</span><span class="text-cyan-400 font-mono">12.8 ℃</span></div><div class="flex justify-between text-[10px]"><span class="text-gray-500">rPressure</span><span class="text-cyan-400 font-mono">1.05 Bar</span></div></div></div>
+                <div class="bg-gray-800/40 rounded-lg p-3 lg:p-4 border border-gray-700/30"><div class="flex items-center justify-between mb-2"><span class="text-lg">🍾</span><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div></div><div class="text-xs font-medium text-gray-300 mb-1">灌装机</div><div class="text-[10px] text-gray-600 font-mono mb-2">fbFilling</div><div class="space-y-1"><div class="flex justify-between text-[10px]"><span class="text-gray-500">rSpeedBPH</span><span class="text-cyan-400 font-mono">12500</span></div><div class="flex justify-between text-[10px]"><span class="text-gray-500">diCount</span><span class="text-cyan-400 font-mono">8472</span></div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="absolute -inset-4 bg-gradient-to-r from-cyan-500/10 via-blue-500/5 to-purple-500/10 rounded-3xl blur-2xl -z-10"></div>
+        </div>
+      </div>`;
+
+    // Features
+    const features = h('section', { id:'features', className:'relative py-24 lg:py-32' });
+    features.innerHTML = `
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent via-cyan-950/5 to-transparent pointer-events-none"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 lg:mb-20 animate-on-scroll">
+          <span class="text-cyan-400 text-sm font-semibold tracking-widest uppercase mb-4 block">核心能力</span>
+          <h2 class="section-heading text-white mb-4">为现代酿酒厂打造</h2>
+          <p class="text-gray-400 text-lg max-w-2xl mx-auto">从 PLC 数据采集到云端可视化，Smart Brew 提供完整的工业监控解决方案</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          ${[
+            {icon:'📡',bg:'from-cyan-500/20 to-blue-500/20',title:'实时数据采集',desc:'通过 KepServerEX 连接西门子、三菱等主流 PLC，毫秒级读取温度、压力、流量等关键工艺参数，全厂设备状态一目了然。',tags:['OPC UA','Modbus TCP','KepServerEX']},
+            {icon:'📊',bg:'from-purple-500/20 to-pink-500/20',title:'可视化面板',desc:'暗黑风格 Dashboard 以区域划分产线，卡片式展示每台设备运行状态，关键参数异常即时高亮预警。',tags:['Vue.js','Tailwind CSS','实时刷新']},
+            {icon:'⚡',bg:'from-orange-500/20 to-red-500/20',title:'智能预警',desc:'自定义阈值触发告警，温度超标、压力异常、设备停机等状况秒级通知，降低生产事故风险。',tags:['阈值管理','异常检测','通知推送']},
+            {icon:'📈',bg:'from-green-500/20 to-emerald-500/20',title:'历史数据分析',desc:'基于 InfluxDB 时序数据库存储全量历史数据，Grafana 生成趋势图与报表，辅助工艺优化决策。',tags:['InfluxDB','Grafana','时序分析']},
+            {icon:'🔧',bg:'from-yellow-500/20 to-amber-500/20',title:'设备管理',desc:'每台设备独立卡片展示运行参数、状态指示灯与实时数值，支持按车间、工段分组导航浏览。',tags:['设备树','状态监控','分组导航']},
+            {icon:'🌐',bg:'from-blue-500/20 to-indigo-500/20',title:'多端访问',desc:'响应式设计适配 PC、平板与手机，局域网内任意设备浏览器打开即可访问，无需安装客户端。',tags:['响应式','跨平台','B/S架构']}
+          ].map((f,i) => `
+            <div class="animate-on-scroll group" style="transition-delay:${i*100}ms">
+              <div class="glass-card p-6 lg:p-8 h-full hover:border-cyan-500/30 transition-all duration-500" style="background:rgba(31,41,55,.4)">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${f.bg} mb-6 flex items-center justify-center text-2xl">${f.icon}</div>
+                <h3 class="text-lg font-bold text-white mb-3">${f.title}</h3>
+                <p class="text-gray-400 text-sm leading-relaxed mb-4">${f.desc}</p>
+                <div class="flex flex-wrap gap-2">${f.tags.map(t=>`<span class="text-[10px] px-2 py-1 rounded-md bg-gray-700/50 text-gray-400 font-medium">${t}</span>`).join('')}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+
+    // How It Works
+    const hiw = h('section', { id:'how-it-works', className:'relative py-24 lg:py-32' });
+    hiw.style.backgroundColor = 'rgba(17,24,39,.3)';
+    hiw.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 lg:mb-20 animate-on-scroll">
+          <span class="text-cyan-400 text-sm font-semibold tracking-widest uppercase mb-4 block">系统架构</span>
+          <h2 class="section-heading text-white mb-4">从 PLC 到云端，四层架构</h2>
+          <p class="text-gray-400 text-lg max-w-2xl mx-auto">Smart Brew 采用工业级数据链路，确保每一环节稳定可靠</p>
+        </div>
+        <div class="relative">
+          <div class="hidden lg:block absolute top-1/2 left-[10%] right-[10%] h-0.5 bg-gradient-to-r from-gray-700 via-cyan-500/30 to-gray-700 -translate-y-1/2"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 lg:gap-4">
+            ${[
+              {icon:'🏭',title:'设备层',desc:'PLC 控制器采集传感器数据：温度、压力、流量、液位、转速等关键工艺参数。',tech:'Siemens / Mitsubishi / Codesys',color:'text-gray-400'},
+              {icon:'🔗',title:'通讯层',desc:'KepServerEX 通过 OPC UA / Modbus TCP 协议汇聚各 PLC 数据到统一网关。',tech:'KepServerEX · OPC UA',color:'text-orange-400'},
+              {icon:'💾',title:'数据层',desc:'InfluxDB 时序数据库高速写入与查询，Grafana 生成历史趋势与统计报表。',tech:'InfluxDB · Grafana · MySQL',color:'text-blue-400'},
+              {icon:'🖥️',title:'展示层',desc:'Vue.js 构建响应式监控面板，WebSocket 实时推送，任意设备浏览器即可访问。',tech:'Vue.js · WebSocket · Nginx',color:'text-cyan-400'}
+            ].map((s,i) => `
+              <div class="animate-on-scroll relative text-center" style="transition-delay:${i*150}ms">
+                <div class="relative z-10 w-14 h-14 mx-auto rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center mb-6 shadow-lg"><span class="text-xl font-black ${s.color}">${i+1}</span></div>
+                <div class="text-3xl mb-4">${s.icon}</div>
+                <h3 class="text-white font-bold text-lg mb-2">${s.title}</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">${s.desc}</p>
+                <div class="mt-4 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gray-800/60 border border-gray-700/50 text-[10px] text-gray-500 font-mono">${s.tech}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>`;
+
+    // Stats
+    const stats = h('section', { id:'stats', className:'relative py-24 lg:py-32 overflow-hidden' });
+    stats.innerHTML = `
+      <div class="absolute inset-0 bg-gradient-to-br from-cyan-950/10 via-transparent to-blue-950/10 pointer-events-none"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 lg:mb-20 animate-on-scroll">
+          <span class="text-cyan-400 text-sm font-semibold tracking-widest uppercase mb-4 block">系统数据</span>
+          <h2 class="section-heading text-white mb-4">为工业生产保驾护航</h2>
+          <p class="text-gray-400 text-lg max-w-2xl mx-auto">Smart Brew 专为精酿啤酒产线设计，已在模拟环境中稳定运行</p>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+          ${[
+            {val:15,suf:'+',label:'监控设备单元',sub:'4大生产车间',color:'text-cyan-400'},
+            {val:50,suf:'+',label:'实时数据标签',sub:'每2秒刷新一次',color:'text-blue-400'},
+            {val:99.9,suf:'%',label:'系统在线率',sub:'7×24 持续运行',color:'text-green-400'},
+            {val:4,suf:'',label:'工艺工段覆盖',sub:'从原料到成品',color:'text-purple-400'}
+          ].map((st,i) => `
+            <div class="animate-on-scroll text-center group" style="transition-delay:${i*100}ms">
+              <div class="glass-card p-6 lg:p-8 hover:border-cyan-500/20 transition-all duration-500">
+                <div class="text-3xl lg:text-4xl font-black tracking-tight mb-2 ${st.color}"><span id="count-${i}">${state.countUpValues[i]}</span>${st.suf}</div>
+                <div class="text-sm text-gray-500 font-medium">${st.label}</div>
+                <div class="text-xs text-gray-600 mt-1">${st.sub}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="mt-16 lg:mt-20 animate-on-scroll">
+          <div class="glass-card p-0 overflow-hidden">
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-gray-700/30">
+              ${[
+                {icon:'🏭',name:'原料处理',en:'Raw Materials',units:2},
+                {icon:'🔥',name:'热工糖化',en:'Brewhouse',units:5},
+                {icon:'🧬',name:'冷工发酵',en:'Cold Block',units:5},
+                {icon:'📦',name:'包装成品',en:'Packaging',units:3}
+              ].map(z => `
+                <div class="p-6 lg:p-8 text-center hover:bg-gray-800/30 transition-colors group cursor-default">
+                  <div class="text-2xl mb-2">${z.icon}</div>
+                  <div class="text-sm font-semibold text-white mb-1">${z.name}</div>
+                  <div class="text-xs text-gray-500 mb-3">${z.en}</div>
+                  <div class="flex items-center justify-center gap-1.5"><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div><span class="text-[10px] text-gray-600 font-mono">${z.units} 设备在线</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    // CTA
+    const cta = h('section', { className:'relative py-24 lg:py-32' });
+    cta.innerHTML = `
+      <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div class="animate-on-scroll glass-card p-10 lg:p-16 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute bottom-0 left-0 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="relative z-10">
+            <h2 class="text-3xl lg:text-5xl font-extrabold text-white mb-4 tracking-tight">准备好升级您的<span class="gradient-text">产线监控</span>了吗？</h2>
+            <p class="text-gray-400 text-lg max-w-xl mx-auto mb-8">立即体验 Smart Brew SCADA 系统，开启智能酿酒之旅</p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <a href="#" onclick="event.preventDefault();navigate('dashboard')" class="btn-primary text-lg !px-10 !py-4 no-underline">进入控制台 →</a>
+              <a href="#features" class="btn-secondary text-lg !px-10 !py-4 no-underline">查看功能</a>
+            </div>
+            <p class="mt-6 text-xs text-gray-600">无需安装客户端 · 浏览器即用 · 支持局域网部署</p>
+          </div>
+        </div>
+      </div>`;
+
+    // Footer
+    const footer = h('footer', { className:'relative border-t border-gray-800/50 bg-gray-950' });
+    footer.innerHTML = `
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-8">
+          <div class="col-span-2">
+            <div class="flex items-center gap-3 mb-4"><div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black text-base">S</div><span class="text-white font-black text-lg">SMART<span class="text-cyan-400">BREW</span></span></div>
+            <p class="text-sm text-gray-500 leading-relaxed max-w-xs">新一代智能酿酒产线 SCADA 监控系统。从 PLC 数据采集到云端可视化，为精酿啤酒厂提供全流程数字化解决方案。</p>
+          </div>
+          <div><h4 class="text-white font-semibold text-sm mb-4">产品</h4><ul class="space-y-2.5"><li><a href="#features" class="text-sm text-gray-500 hover:text-gray-300 no-underline">功能特性</a></li><li><a href="#how-it-works" class="text-sm text-gray-500 hover:text-gray-300 no-underline">系统架构</a></li><li><a href="#" onclick="event.preventDefault();navigate('dashboard')" class="text-sm text-gray-500 hover:text-gray-300 no-underline">监控面板</a></li></ul></div>
+          <div><h4 class="text-white font-semibold text-sm mb-4">技术栈</h4><ul class="space-y-2.5"><li class="text-sm text-gray-500">Vue.js 3</li><li class="text-sm text-gray-500">Tailwind CSS</li><li class="text-sm text-gray-500">KepServerEX</li><li class="text-sm text-gray-500">InfluxDB</li></ul></div>
+          <div><h4 class="text-white font-semibold text-sm mb-4">连接</h4><ul class="space-y-2.5"><li><a href="#" onclick="event.preventDefault();navigate('login')" class="text-sm text-gray-500 hover:text-gray-300 no-underline">系统登录</a></li><li class="text-sm text-gray-500">文档中心</li><li class="text-sm text-gray-500">技术支持</li></ul></div>
+        </div>
+        <div class="mt-12 pt-8 border-t border-gray-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p class="text-xs text-gray-600">&copy; ${new Date().getFullYear()} Smart Brew SCADA System. All rights reserved.</p>
+          <div class="flex items-center gap-2 text-xs text-gray-600"><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>System v2.0</div><span class="text-gray-700">·</span><span>Built with &#9829;</span></div>
+        </div>
+      </div>`;
+
+    app.appendChild(nav);
+    app.appendChild(hero);
+    app.appendChild(features);
+    app.appendChild(hiw);
+    app.appendChild(stats);
+    app.appendChild(cta);
+    app.appendChild(footer);
+
+    // Init animations & count-ups
+    setTimeout(initScrollAnimation, 200);
+
+    // Count-up animation
+    const countTargets = [15, 50, 99.9, 4];
+    countTargets.forEach((target, i) => {
+      const dur = 2000, steps = 60;
+      const inc = target / steps;
+      let cur = 0, step = 0;
+      const timer = setInterval(() => {
+        cur += inc;
+        step++;
+        if (step >= steps) {
+          state.countUpValues[i] = Number.isInteger(target) ? target : target.toFixed(1);
+          const el = document.getElementById('count-'+i);
+          if (el) el.textContent = state.countUpValues[i];
+          clearInterval(timer);
+        } else {
+          state.countUpValues[i] = Number.isInteger(target) ? Math.floor(cur) : cur.toFixed(1);
+          const el = document.getElementById('count-'+i);
+          if (el) el.textContent = state.countUpValues[i];
+        }
+      }, dur/steps);
+    });
+  }
+
+  // --- Login Page ---
+  function renderLogin() {
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="min-h-screen bg-gray-950 flex items-center justify-center px-4 relative overflow-hidden">
+        <div class="absolute inset-0 grid-bg opacity-30"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="relative w-full max-w-md">
+          <a href="#" onclick="event.preventDefault();navigate('/')" class="inline-flex items-center gap-2 text-gray-500 hover:text-gray-300 transition-colors mb-8 text-sm group no-underline">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>返回首页
+          </a>
+          <div class="glass-card p-8 animate-fade-in-up">
+            <div class="text-center mb-8">
+              <div class="w-14 h-14 mx-auto rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-cyan-500/25 mb-4">S</div>
+              <h1 class="text-2xl font-extrabold text-white">登录控制台</h1>
+              <p class="text-sm text-gray-500 mt-1">Smart Brew SCADA System</p>
+            </div>
+            ${state.loginError ? `<div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-start gap-2"><svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>${state.loginError}</div>` : ''}
+            <form onsubmit="event.preventDefault();login()" class="space-y-5">
+              <div><label class="block text-sm font-medium text-gray-400 mb-2">用户名</label><input id="login-username" type="text" placeholder="输入用户名" class="w-full px-4 py-3 rounded-lg bg-gray-800/60 border border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all text-sm" autocomplete="username"></div>
+              <div><label class="block text-sm font-medium text-gray-400 mb-2">密码</label><input id="login-password" type="password" placeholder="输入密码" class="w-full px-4 py-3 rounded-lg bg-gray-800/60 border border-gray-700/50 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all text-sm" autocomplete="current-password"></div>
+              <button type="submit" id="login-btn" class="btn-primary w-full !py-3 text-base">登录系统</button>
+            </form>
+            <p class="mt-6 text-center text-xs text-gray-600">演示环境：输入任意用户名与密码即可登录</p>
+          </div>
+        </div>
+      </div>`;
+
+    // Bind form
+    document.getElementById('login-username').addEventListener('input', e => state.loginForm.username = e.target.value);
+    document.getElementById('login-password').addEventListener('input', e => state.loginForm.password = e.target.value);
+    document.getElementById('login-btn').addEventListener('click', login);
+
+    // Enter key
+    document.addEventListener('keydown', function handler(e) {
+      if (e.key === 'Enter' && state.route === 'login') {
+        e.preventDefault();
+        login();
+        document.removeEventListener('keydown', handler);
+      }
+    });
+  }
+
+  // --- Dashboard ---
+  function renderDashboard() {
+    startRealtime();
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="flex h-screen bg-gray-950 text-white overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 flex-shrink-0 bg-gray-900 border-r border-gray-800 flex flex-col h-screen">
+          <div class="p-6 border-b border-gray-800">
+            <a href="#" onclick="event.preventDefault();navigate('/')" class="inline-block no-underline">
+              <h1 class="text-xl font-black italic tracking-wider text-white"><span class="text-cyan-400">SMART</span> BREW</h1>
+              <p class="text-[10px] text-gray-600 mt-0.5 tracking-widest uppercase">SCADA System v2.0</p>
+            </a>
+          </div>
+          <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button id="tab-overview" class="w-full flex items-center px-4 py-3 rounded-lg transition-all duration-200 text-left bg-cyan-900/20 text-cyan-400 border border-cyan-500/20">
+              <span class="text-lg mr-3">🌐</span><span class="font-medium text-sm">全厂总览</span>
+            </button>
+            <div class="text-[10px] text-gray-600 font-bold uppercase tracking-widest mt-5 mb-2 px-4">Production Zones</div>
+            ${factoryZones.map(z => `
+              <button id="tab-${z.id}" class="w-full flex items-center px-4 py-3 rounded-lg transition-all duration-200 border border-transparent text-left text-gray-400 hover:bg-gray-800/50 hover:text-gray-200">
+                <span class="text-lg mr-3 ${z.color}">${z.units[0].icon}</span>
+                <div><span class="block font-medium text-sm">${z.title}</span><span class="text-[10px] text-gray-600">${z.units.length} units</span></div>
+              </button>
+            `).join('')}
+          </nav>
+          <div class="p-4 border-t border-gray-800 bg-gray-900/80">
+            <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_6px_rgba(34,197,94,.5)]"></div><span class="text-[10px] text-gray-500 font-mono">KepServerEX · Connected</span></div>
+          </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="flex-1 overflow-y-auto relative">
+          <div class="fixed top-0 right-0 w-[500px] h-[500px] bg-blue-500/3 rounded-full blur-[120px] pointer-events-none"></div>
+          <div class="fixed bottom-0 left-1/2 w-[400px] h-[400px] bg-cyan-500/3 rounded-full blur-[100px] pointer-events-none"></div>
+
+          <!-- Top Bar -->
+          <div class="sticky top-0 z-30 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800/50 px-6 lg:px-8 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <h2 class="text-lg font-bold text-white" id="dashboard-title">全厂生产实时总览</h2>
+              <span class="text-xs text-gray-600 font-mono hidden" id="dashboard-subtitle"></span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="hidden sm:flex items-center gap-2 text-xs" id="sys-status">
+                <div class="flex items-center gap-1.5 text-green-400"><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>Online</div>
+                <span class="text-gray-600">·</span>
+                <span class="text-gray-500 font-mono" id="running-count">0/15 运行中</span>
+              </div>
+              <div class="relative" id="user-menu-wrapper">
+                <button onclick="state.showUserMenu=!state.showUserMenu;notify('userMenu')" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-800/50 transition-colors text-sm">
+                  <div class="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">${(state.user?.name||'A').charAt(0)}</div>
+                  <span class="hidden sm:block text-gray-400">${state.user?.name||'管理员'}</span>
+                </button>
+                ${state.showUserMenu ? `
+                <div class="absolute right-0 top-full mt-2 w-48 glass-card p-1.5 shadow-xl z-40">
+                  <div class="px-3 py-2 text-xs text-gray-500 border-b border-gray-700/50 mb-1">登录身份: ${state.user?.name||'管理员'}</div>
+                  <button onclick="logout()" class="w-full text-left px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-red-400 hover:bg-red-500/5 transition-colors">退出登录</button>
+                </div>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="p-6 lg:p-8" id="dashboard-content"></div>
+        </main>
+      </div>`;
+
+    // Tab switching
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+        if (btn.id === 'tab-'+tabId || (tabId==='overview' && btn.id==='tab-overview')) {
+          btn.className = btn.className.replace(/text-gray-400|hover:bg-gray-800.*?text-gray-200|bg-gray-800.*?text-white|bg-cyan.*?text-cyan-400|border-cyan.*?20/g, '');
+          btn.className += tabId==='overview'
+            ? ' bg-cyan-900/20 text-cyan-400 border border-cyan-500/20'
+            : ` bg-gray-800/80 text-white ${factoryZones.find(z=>z.id===tabId)?.borderColor||''}`;
+        } else {
+          btn.className = btn.className.replace(/bg-cyan.*?text-cyan-400|bg-gray-800.*?text-white|border-cyan.*?20|border-l-\w+-\d+/g, '');
+          btn.className += ' text-gray-400 hover:bg-gray-800/50 hover:text-gray-200 border border-transparent';
+        }
+      });
+      renderDashboardContent();
+    }
+
+    document.getElementById('tab-overview').addEventListener('click', () => switchTab('overview'));
+    factoryZones.forEach(z => {
+      document.getElementById('tab-'+z.id).addEventListener('click', () => switchTab(z.id));
+    });
+
+    // Click outside user menu
+    document.addEventListener('click', function closeMenu(e) {
+      if (state.showUserMenu && !e.target.closest('#user-menu-wrapper')) {
+        state.showUserMenu = false;
+        notify('userMenu');
+        document.removeEventListener('click', closeMenu);
+      }
+    });
+
+    renderDashboardContent();
+    startDashboardUpdates();
+  }
+
+  function renderDashboardContent() {
+    const container = document.getElementById('dashboard-content');
+    if (!container) return;
+
+    const zone = factoryZones.find(z => z.id === state.activeTab);
+
+    const title = document.getElementById('dashboard-title');
+    const subtitle = document.getElementById('dashboard-subtitle');
+    if (state.activeTab === 'overview') {
+      title.textContent = '全厂生产实时总览';
+      subtitle.classList.add('hidden');
+    } else if (zone) {
+      title.textContent = zone.title;
+      subtitle.textContent = zone.enTitle;
+      subtitle.classList.remove('hidden');
+    }
+
+    container.innerHTML = state.activeTab === 'overview' ? renderOverviewHTML() : renderZoneDetailHTML(zone);
+  }
+
+  function renderOverviewHTML() {
+    return `
+      <div class="space-y-8 animate-fade-in">
+        <h2 class="text-2xl font-bold text-white">全厂生产实时总览 (Plant Overview)</h2>
+        ${factoryZones.map(z => `
+          <div class="space-y-3">
+            <h3 class="text-lg font-semibold flex items-center gap-2 ${z.color}"><span class="w-2 h-2 rounded-full ${z.dotColor}"></span>${z.title}</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              ${z.units.map(u => `
+                <div class="bg-gray-800/40 border border-gray-700/40 rounded-lg p-3 hover:border-gray-600/60 transition-colors cursor-pointer group" onclick="setActiveTab('${z.id}')">
+                  <div class="flex justify-between items-center mb-2"><span class="text-xl">${u.icon}</span>${statusDot(getStatus(u.id))}</div>
+                  <div class="text-sm font-bold text-gray-200 group-hover:text-cyan-400 transition-colors truncate">${u.name}</div>
+                  <div class="text-[10px] text-gray-600 font-mono mt-0.5">${u.id}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  }
+
+  function renderZoneDetailHTML(zone) {
+    return `
+      <div class="animate-fade-in-up">
+        <header class="mb-8 p-5 lg:p-6 rounded-xl border-l-4 ${zone.borderColor}" style="background:rgba(31,41,55,.3);backdrop-filter:blur(12px)">
+          <h2 class="text-2xl lg:text-3xl font-bold text-white flex items-center gap-3"><span class="text-3xl">${zone.units[0]?.icon}</span>${zone.title}</h2>
+          <p class="text-gray-500 mt-1 font-mono text-xs tracking-wide uppercase">${zone.enTitle} · ${zone.units.length} Units Active</p>
+        </header>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          ${zone.units.map(u => renderMachineCard(u, state.realtimeData[u.id]||{}, zone.bgGradient)).join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderMachineCard(unit, data, bgClass) {
+    const entries = Object.entries(data);
+    const status = getStatus(unit.id);
+    return `
+      <div class="rounded-lg p-4 lg:p-5 border border-gray-700/40 hover:border-gray-600/60 transition-all duration-300 group shadow-lg hover:shadow-xl bg-gradient-to-b ${bgClass}">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center gap-2.5"><span class="text-2xl">${unit.icon}</span><h3 class="text-white font-bold text-base lg:text-lg">${unit.name}</h3></div>
+          ${statusDot(status)}
+        </div>
+        <div class="space-y-2">
+          ${entries.length === 0 ? '<div class="text-xs text-gray-600 text-center py-4">等待数据...</div>' :
+            entries.map(([k,v]) => {
+              let vc = 'text-cyan-300';
+              if(k==='sStatus'||k==='iState') vc = v==='RUNNING'?'text-green-400':'text-yellow-400';
+              if(k==='bPump'||k==='bHeating') vc = v==='ON'?'text-green-400':'text-gray-500';
+              return `<div class="flex justify-between text-sm border-b border-gray-700/30 pb-1.5 last:border-0"><span class="text-gray-500 text-xs">${k}</span><span class="font-mono font-bold text-xs ${vc}">${v}</span></div>`;
+            }).join('')
+          }
+        </div>
+        <div class="mt-3 text-[10px] text-gray-600 uppercase tracking-widest text-right font-mono">${unit.id}</div>
+      </div>`;
+  }
+
+  function statusDot(status) {
+    const colors = { running:'bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,.6)]', warning:'bg-yellow-500 shadow-[0_0_6px_rgba(234,179,8,.4)]', error:'bg-red-500 shadow-[0_0_6px_rgba(239,68,68,.4)]', idle:'bg-gray-600', offline:'bg-gray-600' };
+    const titles = { running:'运行中', warning:'警告', error:'故障', idle:'待机', offline:'离线' };
+    return `<div class="w-2.5 h-2.5 rounded-full transition-colors duration-300 ${colors[status]||'bg-gray-600'}" title="${titles[status]||'未知'}"></div>`;
+  }
+
+  function startDashboardUpdates() {
+    if (window._dashUpdateInterval) clearInterval(window._dashUpdateInterval);
+    window._dashUpdateInterval = setInterval(() => {
+      const container = document.getElementById('dashboard-content');
+      if (!container) { clearInterval(window._dashUpdateInterval); return; }
+
+      // Update running count
+      const rc = document.getElementById('running-count');
+      if (rc) rc.textContent = `${countRunning()}/${totalUnits()} 运行中`;
+
+      // Update overview cards
+      if (state.activeTab === 'overview') {
+        container.innerHTML = renderOverviewHTML();
+      } else {
+        // Update machine card data values
+        const zone = factoryZones.find(z => z.id === state.activeTab);
+        if (zone) {
+          container.innerHTML = renderZoneDetailHTML(zone);
+        }
+      }
+    }, 2000);
+  }
+
+  // --- Router ---
+  function render() {
+    // Auth guard
+    if (state.route === 'dashboard' && !state.isAuthenticated) {
+      navigate('login', true);
+      return;
+    }
+    if (state.route === 'login' && state.isAuthenticated) {
+      navigate('dashboard', true);
+      return;
+    }
+
+    // Stop realtime when leaving dashboard
+    if (state.route !== 'dashboard' && window._realtimeInterval) {
+      clearInterval(window._realtimeInterval);
+      window._realtimeInterval = null;
+    }
+    if (window._dashUpdateInterval) {
+      clearInterval(window._dashUpdateInterval);
+      window._dashUpdateInterval = null;
+    }
+
+    switch(state.route) {
+      case '/': renderLanding(); break;
+      case 'login': renderLogin(); break;
+      case 'dashboard': renderDashboard(); break;
+      default: document.getElementById('app').innerHTML = `
+        <div class="min-h-screen bg-gray-950 flex items-center justify-center px-4">
+          <div class="text-center">
+            <div class="text-8xl font-black tracking-tight mb-4"><span class="gradient-text">404</span></div>
+            <h2 class="text-2xl font-bold text-white mb-2">页面未找到</h2>
+            <p class="text-gray-500 mb-8">您访问的页面不存在或已被移除。</p>
+            <a href="#" onclick="event.preventDefault();navigate('/')" class="btn-primary no-underline">返回首页</a>
+          </div>
+        </div>`;
+    }
+  }
+
+  // Global event handlers
+  window.navigate = navigate;
+  window.setActiveTab = setActiveTab;
+  window.login = login;
+  window.logout = logout;
+  window.getStatus = getStatus;
+
+  // Watch route changes
+  window.addEventListener('hashchange', () => {
+    state.route = window.location.hash ? window.location.hash.slice(1) : '/';
+    render();
+  });
+
+  // Watch mobile menu
+  watch('mobileMenu', render);
+  watch('route', render);
+  watch('activeTab', renderDashboardContent);
+  watch('loginError', render);
+  watch('loginLoading', render);
+  watch('auth', render);
+  watch('userMenu', renderDashboard);
+  watch('realtime', () => {
+    if (state.route === 'dashboard') renderDashboardContent();
+  });
+
+  // Initial render
+  if (state.route === '/' && !window.location.hash) {
+    window.location.hash = '/';
+  }
+  render();
+  </script>
+</body>
+</html>

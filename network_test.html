@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrewCraft - 网络连通性测试</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f0f4f8}
+.card{background:#fff;border-radius:18px;padding:32px 40px;box-shadow:0 4px 24px rgba(0,0,0,.06);text-align:center;max-width:440px;width:90%}
+h1{font-size:22px;color:#1a1f2e;margin:0 0 8px}
+.status{display:inline-block;padding:6px 18px;border-radius:20px;font-size:14px;font-weight:600;margin:12px 0}
+.status.ok{background:#e8f5ed;color:#2ea87a}.status.fail{background:#ffeaea;color:#e0554a}
+p{color:#6e6e73;font-size:14px;line-height:1.6;margin:6px 0}
+.info{background:#f8f9fc;border-radius:10px;padding:12px;margin:16px 0;font-family:monospace;font-size:13px;color:#1a1f2e;text-align:left;line-height:1.8}
+.a{color:#2d7dd2;font-weight:500}
+</style>
+</head>
+<body>
+<div class="card">
+    <h1>BrewCraft SCADA</h1>
+    <div id="st" class="status">检测中...</div>
+    <p id="msg">正在测试与 SCADA 服务器的连接...</p>
+    <div class="info" id="info"></div>
+    <p style="font-size:12px;color:#aeaeb2">将此页面部署到其他设备上打开<br>测试是否能连接到 SCADA 服务器</p>
+</div>
+<script>
+const TARGET = window.location.search.includes('host=')
+    ? window.location.search.split('host=')[1].split('&')[0]
+    : window.location.hostname + ':5000';
+
+document.getElementById('info').textContent =
+    '目标服务器: ' + TARGET + '\n' +
+    '当前设备: ' + navigator.userAgent.split('(')[1]?.split(')')[0] + '\n' +
+    '协议: HTTP';
+
+async function test() {
+    const st = document.getElementById('st');
+    const msg = document.getElementById('msg');
+    try {
+        const r = await fetch('http://' + TARGET + '/api/health', { signal: AbortSignal.timeout(5000) });
+        const d = await r.json();
+        if (d.status === 'ok') {
+            st.className = 'status ok'; st.textContent = '✓ 连接成功';
+            msg.textContent = 'SCADA 服务器 ' + d.server + ' 已响应，模式: ' + d.mode;
+        } else {
+            st.className = 'status fail'; st.textContent = '✗ 响应异常';
+            msg.textContent = '服务器返回: ' + JSON.stringify(d);
+        }
+    } catch(e) {
+        st.className = 'status fail'; st.textContent = '✗ 无法连接';
+        msg.textContent = '无法访问 ' + TARGET + '。请检查: 1) 服务器是否启动 2) 防火墙是否放行 5000 端口 3) 两台设备是否在同一网络';
+    }
+}
+test();
+</script>
+</body>
+</html>

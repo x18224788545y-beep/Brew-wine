@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrewCraft — Smart Brewery SCADA</title>
+<script src="https://cdn.tailwindcss.com" defer></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --bg-card: #ffffff;
+  --bg-subtle: #f0f0f2;
+  --tx: #1d1d1f;
+  --tx2: #86868b;
+  --tx3: #aeaeb2;
+  --border: #d2d2d7;
+  --border2: #e8e8ed;
+  --accent: #0071e3;
+  --accent2: #0077ed;
+  --accent-light: #f0f6ff;
+  --green: #34c759;
+  --orange: #ff9500;
+  --red: #ff3b30;
+  --teal: #5ac8fa;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.04);
+  --shadow: 0 2px 8px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,.05),0 20px 48px rgba(0,0,0,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden;line-height:1.5}
+
+/* ── AUTH PAGES ── */
+.auth-page{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;background:linear-gradient(170deg,#f5f5f7 0%,#e8e8ed 50%,#f0f0f2 100%)}
+.auth-page.active{display:flex}
+.auth-card{background:rgba(255,255,255,.85);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border-radius:24px;padding:44px 36px;width:100%;max-width:420px;border:1px solid rgba(255,255,255,.6);box-shadow:0 4px 24px rgba(0,0,0,.04),0 20px 60px rgba(0,0,0,.06)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .icon{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0071e3,#0077ed);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.auth-logo .icon i{font-size:22px;color:#fff}
+.auth-logo h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#1d1d1f}
+.auth-logo h1 span{color:var(--accent)}
+.auth-logo p{font-size:13px;color:var(--tx2);margin-top:4px;font-weight:450}
+.f-inp{margin-bottom:14px}
+.f-inp label{display:block;font-size:12px;font-weight:600;color:var(--tx);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.f-inp input{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:14px;font-size:15px;font-family:inherit;color:var(--tx);background:var(--bg-subtle);outline:none;transition:all .2s}
+.f-inp input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,113,227,.1);background:#fff}
+.f-inp input::placeholder{color:var(--tx3)}
+.f-btn{width:100%;padding:14px;border-radius:14px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:all .25s;letter-spacing:-.2px}
+.f-btn-pri{background:var(--accent);color:#fff}
+.f-btn-pri:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,113,227,.25)}
+.f-btn-pri:disabled{opacity:.5;transform:none;box-shadow:none}
+.f-btn-demo{width:100%;padding:13px;border-radius:14px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid var(--border);background:transparent;color:var(--tx2);transition:all .2s;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px}
+.f-btn-demo:hover{background:var(--bg-subtle);color:var(--tx);border-color:var(--tx3)}
+.auth-link{text-align:center;margin-top:18px;font-size:13px;color:var(--tx2)}
+.auth-link a{color:var(--accent);text-decoration:none;font-weight:600;cursor:pointer}
+.auth-link a:hover{text-decoration:underline}
+.f-divider{display:flex;align-items:center;gap:12px;margin:18px 0;font-size:11px;color:var(--tx3)}
+.f-divider::before,.f-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── DASHBOARD ── */
+.shell{display:none;height:100vh;overflow:hidden;flex-direction:column}
+.shell.active{display:flex}
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;background:rgba(245,245,247,.82);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(0,0,0,.06);flex-shrink:0;z-index:100}
+.navbar .logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--tx);cursor:pointer;text-decoration:none}
+.navbar .logo span{color:var(--accent)}
+.navbar .logo:hover{opacity:.75}
+.nav-actions{display:flex;align-items:center;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:.2px}
+.tag.live{background:rgba(52,199,89,.08);color:var(--green)}
+.tag.demo{background:rgba(255,149,0,.08);color:var(--orange)}
+.nbtn{padding:6px 12px;border-radius:8px;border:none;background:transparent;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:4px;color:var(--tx2)}
+.nbtn:hover{background:rgba(0,0,0,.04);color:var(--tx)}
+.nbtn.danger{color:var(--red)}
+.nbtn.danger:hover{background:rgba(255,59,48,.06)}
+.nbtn.primary{background:var(--accent);color:#fff;padding:6px 14px;border-radius:20px}
+.nbtn.primary:hover{background:var(--accent2)}
+.nbtn.tunnel{background:var(--green);color:#fff;padding:6px 14px;border-radius:20px}
+.nbtn.tunnel:hover{filter:brightness(1.05)}
+.shell-body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;background:rgba(255,255,255,.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-right:1px solid rgba(0,0,0,.06);display:flex;flex-direction:column;flex-shrink:0}
+.s-nav{flex:1;overflow-y:auto;padding:12px 8px}
+.s-label{font-size:9px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:1px;padding:16px 14px 8px}
+.s-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:10px;border:none;background:transparent;font-size:13px;font-weight:500;color:var(--tx2);cursor:pointer;transition:all .15s;font-family:inherit;text-align:left;margin-bottom:1px}
+.s-item:hover{background:rgba(0,0,0,.03);color:var(--tx)}
+.s-item.active{background:var(--accent-light);color:var(--accent);font-weight:600}
+.s-item i{width:14px;text-align:center;font-size:12px}
+.s-foot{padding:12px 16px;border-top:1px solid rgba(0,0,0,.06);display:flex;align-items:center;gap:8px;font-size:10px;color:var(--tx2)}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sdot.ok{background:var(--green);box-shadow:0 0 6px rgba(52,199,89,.3)}
+.sdot.warn{background:var(--orange);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.main-hdr{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:rgba(255,255,255,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(0,0,0,.04);flex-shrink:0}
+.main-hdr h2{font-size:20px;font-weight:750;letter-spacing:-.4px;color:var(--tx)}
+.main-hdr .sub{font-size:10px;color:var(--tx2);margin-top:1px;font-weight:500}
+.btn-save{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:20px;border:none;background:var(--accent);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-save:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,113,227,.2)}
+.main-content{flex:1;overflow-y:auto;padding:20px 24px}
+.log-bar{background:#1d1d1f;border-radius:14px;overflow:hidden;margin:0 18px 10px;flex-shrink:0;max-height:84px;border:1px solid rgba(255,255,255,.08)}
+.log-hd{display:flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(255,255,255,.03);font-size:9px;font-weight:600;color:#86868b;letter-spacing:.5px;text-transform:uppercase}
+.log-body{padding:5px 14px;overflow-y:auto;max-height:56px}
+.log-line{font-family:'JetBrains Mono',monospace;font-size:9px;color:#68d89b;line-height:1.8}
+.log-line.warn{color:#f0a040}
+
+/* ── CARDS ── */
+.card{background:var(--bg-card);border-radius:var(--radius);padding:20px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);transition:all .3s}
+.card:hover{box-shadow:var(--shadow)}
+.metric-card{background:var(--bg-card);border-radius:var(--radius-sm);padding:18px 20px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);transition:all .25s}
+.metric-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.metric-card .mlabel{font-size:9px;color:var(--tx2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.metric-card .mvalue{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;letter-spacing:-.5px}
+.metric-card .munit{font-size:10px;color:var(--tx3);margin-left:1px}
+.metric-card .mdesc{font-size:11px;color:var(--tx2);margin-top:3px;font-weight:450}
+.bar-wrap{height:5px;background:var(--border2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.25,.1,.25,1)}
+.canvas-card{background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border2);box-shadow:var(--shadow-sm);position:relative;overflow:hidden;min-height:380px;cursor:grab;transition:box-shadow .3s}
+.canvas-card:hover{box-shadow:var(--shadow)}
+.canvas-card:active{cursor:grabbing}
+.canvas-card canvas{display:block;width:100%;height:100%}
+.canvas-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--tx3);pointer-events:none;opacity:0;transition:opacity .5s;background:rgba(255,255,255,.9);padding:4px 12px;border-radius:20px;backdrop-filter:blur(12px)}
+.canvas-card:hover .canvas-hint{opacity:1}
+.zone-header{background:var(--bg-card);border-radius:var(--radius);padding:18px 22px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);margin-bottom:16px}
+.ctrl-panel{background:var(--bg-card);border-radius:var(--radius);padding:16px 20px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);margin-top:14px}
+.ctrl-title{font-size:9px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn-ctrl{padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-subtle);color:var(--tx);font-size:11px;font-weight:550;font-family:inherit;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn-ctrl:hover{background:#fff;border-color:var(--accent);color:var(--accent)}
+.btn-start{padding:8px 16px;border-radius:10px;background:var(--accent);color:#fff;border:none;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .2s}
+.btn-start:hover{background:var(--accent2);box-shadow:0 4px 12px rgba(0,113,227,.2);transform:translateY(-1px)}
+.btn-estop{font-weight:700;font-size:11px;padding:10px 18px;border-radius:12px;border:2px solid var(--red);background:rgba(255,59,48,.03);color:var(--red);cursor:pointer;font-family:inherit;transition:all .2s;letter-spacing:.2px;box-shadow:0 2px 8px rgba(255,59,48,.06);animation:estPulse 2.4s infinite}
+.btn-estop:hover{background:rgba(255,59,48,.08);box-shadow:0 4px 16px rgba(255,59,48,.12)}
+.btn-estop.triggered{background:var(--red);color:#fff;animation:none;box-shadow:0 0 16px rgba(255,59,48,.25)}
+@keyframes estPulse{0%,100%{box-shadow:0 2px 8px rgba(255,59,48,.06)}50%{box-shadow:0 2px 20px rgba(255,59,48,.16)}}
+.mode-badge{font-size:10px;font-weight:600;padding:5px 12px;border-radius:20px}
+.mode-badge.auto{background:var(--accent-light);color:var(--accent)}
+.mode-badge.manual{background:rgba(255,149,0,.08);color:var(--orange)}
+.mode-badge.estopped{background:rgba(255,59,48,.08);color:var(--red);animation:pulse 1s infinite}
+
+/* ── TABLE ── */
+.apple-table{width:100%;border-collapse:collapse;font-size:13px}
+.apple-table th{text-align:left;padding:12px 16px;font-size:10px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.apple-table td{padding:14px 16px;border-bottom:1px solid var(--border2);color:var(--tx);font-weight:450}
+.apple-table tr:hover td{background:var(--accent-light)}
+.apple-table .del-btn{padding:5px 12px;border-radius:20px;border:1px solid rgba(255,59,48,.2);background:transparent;color:var(--red);font-size:10px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.apple-table .del-btn:hover{background:rgba(255,59,48,.08)}
+
+/* ── SETTINGS ── */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--border2)}
+.setting-row .left h4{font-size:15px;font-weight:650;letter-spacing:-.2px}
+.setting-row .left p{font-size:12px;color:var(--tx2);margin-top:3px;font-weight:450}
+.ip-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ip-chip{font-family:'JetBrains Mono',monospace;font-size:11px;padding:5px 12px;border-radius:20px;background:var(--accent-light);color:var(--accent);font-weight:500}
+.ip-chip.green{background:rgba(52,199,89,.06);color:var(--green)}
+
+/* ── ACCESS PAGE ── */
+.access-hero{text-align:center;padding:40px 20px}
+.access-hero .icon-big{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--green),#30d158);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:0 8px 32px rgba(52,199,89,.2)}
+.access-hero .icon-big i{font-size:30px;color:#fff}
+.access-hero h2{font-size:28px;font-weight:800;letter-spacing:-.6px;margin-bottom:6px}
+.access-hero p{font-size:14px;color:var(--tx2);max-width:480px;margin:0 auto;line-height:1.6}
+.access-card{background:var(--bg-card);border-radius:var(--radius);padding:22px;border:1px solid var(--border2);box-shadow:var(--shadow-sm);margin-bottom:12px}
+.access-card h3{font-size:15px;font-weight:700;letter-spacing:-.2px;margin-bottom:4px}
+.access-card .url{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--accent);word-break:break-all;padding:10px 14px;background:var(--accent-light);border-radius:10px;margin-top:8px;display:inline-block}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:28px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:16px;font-size:13px;font-weight:550;z-index:9999;animation:tIn .35s cubic-bezier(.22,1,.36,1),tOut .3s ease 2.5s forwards;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.toast-ok{background:rgba(52,199,89,.9);color:#fff}
+.toast-err{background:rgba(255,59,48,.9);color:#fff}
+.toast-info{background:rgba(0,113,227,.9);color:#fff}
+@keyframes tIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes tOut{to{opacity:0;transform:translate(-50%,-8px)}}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:rgba(255,255,255,.95);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:22px;padding:28px;max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.1);text-align:center;border:1px solid rgba(255,255,255,.6)}
+.modal-box h3{font-size:18px;font-weight:700;margin-bottom:6px;letter-spacing:-.3px}
+.modal-box p{font-size:13px;color:var(--tx2);margin-bottom:20px;line-height:1.5}
+
+/* ── ANIMATION ── */
+.fade-in{animation:fadeIn .35s cubic-bezier(.22,1,.36,1)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1024px){.sidebar{width:54px}.s-item span,.s-label{display:none}.sidebar .s-foot span{display:none}}
+@media(max-width:768px){
+  .sidebar{width:0;overflow:hidden}.main-hdr{padding:10px 14px}.main-hdr h2{font-size:16px}.main-content{padding:12px}
+  .canvas-card{min-height:260px}.metric-card{padding:12px 14px}.metric-card .mvalue{font-size:22px}
+  .zone-header{padding:14px 16px}.btn-estop{padding:8px 14px;font-size:10px}
+  .ctrl-row{gap:5px}.btn-ctrl,.btn-start{padding:7px 12px;font-size:10px}
+  .log-bar{max-height:60px;margin:0 6px 4px}.auth-card{padding:32px 22px;margin:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN PAGE ═══════════ -->
+<div class="auth-page active" id="page-login">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon"><i class="fas fa-flask"></i></div>
+      <h1>Brew<span>Craft</span></h1>
+      <p>Smart Brewery SCADA Platform</p>
+    </div>
+    <form onsubmit="handleLogin(event)">
+      <div class="f-inp"><label>Username</label><input id="loginUser" placeholder="Enter your username" autocomplete="username" required></div>
+      <div class="f-inp"><label>Password</label><input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password" required></div>
+      <label style="display:flex;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;color:var(--tx2);cursor:pointer"><input type="checkbox" id="loginRemember" style="accent-color:var(--accent)"> Remember me</label>
+      <button class="f-btn f-btn-pri" id="loginBtn" type="submit"><span id="loginBtnText">Sign In</span></button>
+    </form>
+    <div class="f-divider">or</div>
+    <button class="f-btn-demo" onclick="launchDemo()"><i class="fas fa-flask"></i> Try Demo Mode</button>
+    <div class="auth-link">Don't have an account? <a onclick="showPage('register')">Create one</a></div>
+  </div>
+</div>
+
+<!-- ═══════════ REGISTER PAGE ═══════════ -->
+<div class="auth-page" id="page-register">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon"><i class="fas fa-user-plus"></i></div>
+      <h1>Create <span style="color:var(--accent)">Account</span></h1>
+      <p>Join BrewCraft SCADA Platform</p>
+    </div>
+    <form onsubmit="handleRegister(event)">
+      <div class="f-inp"><label>Username</label><input id="regUser" placeholder="At least 3 characters" autocomplete="username" required minlength="3"></div>
+      <div class="f-inp"><label>Email <span style="color:var(--tx3);font-weight:400">(optional)</span></label><input type="email" id="regEmail" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="f-inp"><label>Password</label><input type="password" id="regPass" placeholder="At least 6 characters" autocomplete="new-password" required minlength="6"></div>
+      <div class="f-inp"><label>Confirm Password</label><input type="password" id="regPass2" placeholder="Re-enter password" autocomplete="new-password" required minlength="6"></div>
+      <button class="f-btn f-btn-pri" id="regBtn" type="submit"><span id="regBtnText">Create Account</span></button>
+    </form>
+    <div class="f-divider">or</div>
+    <button class="f-btn-demo" onclick="launchDemo()"><i class="fas fa-flask"></i> Try Demo Mode</button>
+    <div class="auth-link">Already have an account? <a onclick="showPage('login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- ═══════════ DASHBOARD SHELL ═══════════ -->
+<div class="shell" id="dash">
+  <div class="navbar">
+    <a class="logo" onclick="showPage('login');closeDash()" title="Back to login"><i class="fas fa-flask" style="color:var(--accent);font-size:14px"></i> <span>Brew</span>Craft</a>
+    <div class="nav-actions">
+      <span class="tag live" id="tagLive" style="display:none"><span class="sdot ok" style="width:6px;height:6px"></span> Online</span>
+      <span class="tag demo" id="tagDemo"><span class="sdot warn" style="width:6px;height:6px;background:var(--orange)"></span> Demo</span>
+      <button class="nbtn" onclick="showAccessInfo()" title="Access Info"><i class="fas fa-globe"></i> Access</button>
+      <span style="font-size:12px;font-weight:600;color:var(--tx);margin:0 4px" id="userDisplay"></span>
+      <button class="nbtn danger" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+    </div>
+  </div>
+  <div class="shell-body">
+    <aside class="sidebar">
+      <nav class="s-nav">
+        <button class="s-item active" data-view="overview" onclick="switchView('overview',this)"><i class="fas fa-compass"></i><span>Overview</span></button>
+        <div class="s-label">Workstations</div>
+        <button class="s-item" data-view="mash" onclick="switchView('mash',this)"><i class="fas fa-wheat-awn"></i><span>Mashing</span></button>
+        <button class="s-item" data-view="boil" onclick="switchView('boil',this)"><i class="fas fa-fire"></i><span>Boiling</span></button>
+        <button class="s-item" data-view="lauter" onclick="switchView('lauter',this)"><i class="fas fa-droplet"></i><span>Lautering</span></button>
+        <button class="s-item" data-view="ferment" onclick="switchView('ferment',this)"><i class="fas fa-flask"></i><span>Fermentation</span></button>
+        <button class="s-item" data-view="cip" onclick="switchView('cip',this)"><i class="fas fa-rotate"></i><span>CIP Purification</span></button>
+        <div class="s-label">Management</div>
+        <button class="s-item" data-view="access" onclick="switchView('access',this)"><i class="fas fa-globe"></i><span>Remote Access</span></button>
+        <button class="s-item" data-view="users" onclick="switchView('users',this)"><i class="fas fa-users"></i><span>Users</span></button>
+        <button class="s-item" data-view="settings" onclick="switchView('settings',this)"><i class="fas fa-gear"></i><span>Settings</span></button>
+      </nav>
+      <div class="s-foot">
+        <span class="sdot ok" id="sDot"></span>
+        <span id="sStatus">Ready</span>
+        <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--tx3)" id="sClock"></span>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="main-hdr">
+        <div>
+          <h2 id="viewTitle">Overview</h2>
+          <div class="sub" id="viewSubtitle">System Dashboard</div>
+        </div>
+        <button class="btn-save" onclick="saveSnapshot()" id="saveBtn"><i class="fas fa-camera"></i><span>Save Snapshot</span></button>
+      </div>
+      <div class="main-content" id="dynContent"></div>
+      <div class="log-bar">
+        <div class="log-hd"><i class="fas fa-terminal" style="font-size:9px"></i> System Log</div>
+        <div class="log-body" id="logArea"><div class="log-line">&gt; BrewCraft SCADA v3.2 initialized</div><div class="log-line">&gt; System ready, awaiting data...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CONFIRM MODAL ═══════════ -->
+<div id="cfOverlay" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeCf()">
+  <div class="modal-box">
+    <h3 id="cfTitle">Confirm</h3><p id="cfMsg"></p>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn-ctrl" onclick="closeCf()" style="min-width:70px">Cancel</button>
+      <button class="btn-start" id="cfOkBtn" style="min-width:70px;background:var(--red)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════ STATE ═══════════
+var U = null, CV = 'overview', D = {}, TI = null, scenes = {};
+var BACKEND_AVAILABLE = false, NETWORK_INFO = {}, TUNNEL_URL = null;
+var eStop = {mash:false,boil:false,lauter:false,ferment:false,cip:false};
+var procMode = {mash:'auto',boil:'auto',lauter:'auto',ferment:'auto',cip:'auto'};
+var SERVER_PORT = window.location.port || '5090';
+var _3D_INIT = {};
+
+// ═══════════ PAGE NAVIGATION ═══════════
+function showPage(name) {
+  document.querySelectorAll('.auth-page').forEach(function(p){p.classList.remove('active')});
+  var pg = document.getElementById('page-'+name);
+  if(pg) pg.classList.add('active');
+}
+
+function closeDash() {
+  if(TI) clearInterval(TI);
+  for(var k in scenes){
+    var s = scenes[k];
+    if(s && s.renderer) try{s.renderer.dispose()}catch(e){}
+    if(s && s.ro) try{s.ro.disconnect()}catch(e){}
+  }
+  scenes={}; D={};
+  document.getElementById('dash').classList.remove('active');
+  document.body.style.overflow='';
+}
+
+function openDash() {
+  document.querySelectorAll('.auth-page').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('dash').classList.add('active');
+  document.body.style.overflow='hidden';
+  if(!BACKEND_AVAILABLE) toast('Demo Mode — Simulated data','info');
+  updateClock(); setInterval(updateClock,30000);
+  switchView(CV); startPolling();
+}
+
+// ═══════════ TOAST ═══════════
+function toast(m,s){
+  var o=document.querySelector('.toast'); if(o) o.remove();
+  var t=document.createElement('div');
+  t.className='toast toast-'+(s==='ok'?'ok':s==='err'?'err':'info');
+  t.textContent=m; document.body.appendChild(t);
+  setTimeout(function(){t.remove()},3000);
+}
+
+// ═══════════ CLOCK ═══════════
+function updateClock(){
+  var el=document.getElementById('sClock');
+  if(el) el.textContent=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ═══════════ STORAGE ═══════════
+function ldR(){try{return localStorage.getItem('bc_u')||''}catch(e){return''}}
+function svR(u){try{localStorage.setItem('bc_u',u)}catch(e){}}
+function clR(){try{localStorage.removeItem('bc_u')}catch(e){}}
+
+// ═══════════ BACKEND PROBE ═══════════
+async function probeBackend(retries){
+  retries = retries || 3;
+  for(var i=0;i<retries;i++){
+    try{
+      var ctrl=new AbortController();
+      var t=setTimeout(function(){ctrl.abort()},3000);
+      var r=await fetch('/api/health',{signal:ctrl.signal});
+      clearTimeout(t);
+      if(r.ok){
+        var info=await r.json();
+        BACKEND_AVAILABLE=true;
+        if(info.network) NETWORK_INFO=info.network;
+        if(info.tunnel) TUNNEL_URL=info.tunnel;
+        updateNetworkUI();
+        return;
+      }
+    }catch(e){}
+    if(i<retries-1) await new Promise(function(r){setTimeout(r,800)});
+  }
+  BACKEND_AVAILABLE=false;
+  updateNetworkUI();
+}
+
+function updateNetworkUI(){
+  var tl=document.getElementById('tagLive'), td=document.getElementById('tagDemo');
+  var sd=document.getElementById('sDot'), ss=document.getElementById('sStatus');
+  if(BACKEND_AVAILABLE){
+    if(tl) tl.style.display='inline-flex';
+    if(td) td.style.display='none';
+    if(sd) sd.className='sdot ok';
+    if(ss) ss.textContent='Connected';
+  } else {
+    if(tl) tl.style.display='none';
+    if(td) td.style.display='inline-flex';
+    if(sd) sd.className='sdot warn';
+    if(ss) ss.textContent='Demo Mode';
+  }
+}
+
+async function fetchNetworkInfo(){
+  try{
+    var r=await fetch('/api/diagnose',{signal:AbortSignal.timeout(3000)});
+    if(r.ok){NETWORK_INFO=await r.json();BACKEND_AVAILABLE=true;updateNetworkUI();}
+  }catch(e){}
+}
+
+// ═══════════ AUTH ═══════════
+async function handleLogin(e){
+  e.preventDefault();
+  var un=document.getElementById('loginUser').value.trim();
+  var pw=document.getElementById('loginPass').value;
+  var btn=document.getElementById('loginBtn'), bt=document.getElementById('loginBtnText');
+  var orig=bt.textContent;
+  bt.innerHTML='<i class="fas fa-spinner fa-spin"></i>'; btn.disabled=true;
+  try{
+    if(!BACKEND_AVAILABLE){
+      if(un.length<3){toast('Username too short','err');bt.textContent=orig;btn.disabled=false;return}
+      U={username:un}; toast('Demo Mode','info');
+      if(document.getElementById('loginRemember').checked) svR(un); else clR();
+      openDash(); bt.textContent=orig; btn.disabled=false; return;
+    }
+    var r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:un,password:pw})});
+    var d=await r.json();
+    if(d.success){U=d.user;toast('Signed in','ok');
+      if(document.getElementById('loginRemember').checked) svR(un); else clR();
+      openDash();
+    } else {toast(d.message||'Login failed','err')}
+  }catch(e){
+    if(un.length>=3){U={username:un};toast('Server offline — Demo Mode','info');openDash()}
+    else toast('Server unreachable','err')
+  }
+  bt.textContent=orig; btn.disabled=false;
+}
+
+async function handleRegister(e){
+  e.preventDefault();
+  var un=document.getElementById('regUser').value.trim();
+  var pw=document.getElementById('regPass').value;
+  var pw2=document.getElementById('regPass2').value;
+  var em=document.getElementById('regEmail').value.trim();
+  if(pw!==pw2){toast('Passwords do not match','err');return}
+  var btn=document.getElementById('regBtn'), bt=document.getElementById('regBtnText');
+  var orig=bt.textContent;
+  bt.innerHTML='<i class="fas fa-spinner fa-spin"></i>'; btn.disabled=true;
+  try{
+    if(!BACKEND_AVAILABLE){svR(un);toast('Demo account created','ok');document.getElementById('loginUser').value=un;showPage('login');bt.textContent=orig;btn.disabled=false;return}
+    var r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:un,password:pw,email:em})});
+    var d=await r.json();
+    if(d.success){toast('Account created','ok');document.getElementById('loginUser').value=un;showPage('login');svR(un)}
+    else toast(d.message||'Failed','err')
+  }catch(e){toast('Network error','err')}
+  bt.textContent=orig; btn.disabled=false;
+}
+
+async function handleLogout(){
+  try{if(BACKEND_AVAILABLE) await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
+  U=null; closeDash(); showPage('login'); document.getElementById('loginPass').value='';
+}
+
+async function checkSession(){
+  if(!BACKEND_AVAILABLE) return;
+  try{var r=await fetch('/api/auth/session');var d=await r.json();if(d.authenticated){U=d.user;openDash()}}catch(e){}
+}
+
+function launchDemo(){U={username:'Demo User',demo:true};toast('Demo Mode — Simulated data','info');openDash()}
+
+// ═══════════ ACCESS INFO ═══════════
+function showAccessInfo(){switchView('access');}
+
+// ═══════════ VIEW SWITCHING ═══════════
+function switchView(view, el){
+  CV=view;
+  document.querySelectorAll('.s-item').forEach(function(n){n.classList.remove('active')});
+  if(el) el.classList.add('active');
+  renderView();
+}
+
+var viewMeta = {
+  overview:['Overview','System Dashboard',renderOverview],
+  mash:['Mashing','Mash Section',renderMash],
+  boil:['Boiling','Boil Section',renderBoil],
+  lauter:['Lautering','Lauter Section',renderLauter],
+  ferment:['Fermentation','Ferment Section',renderFerment],
+  cip:['CIP Purification','Clean-In-Place',renderCip],
+  access:['Remote Access','Access from Anywhere',renderAccess],
+  users:['User Management','Manage Accounts',renderUsers],
+  settings:['Settings','System Configuration',renderSettings]
+};
+
+function renderView(){
+  var meta=viewMeta[CV]||viewMeta.overview;
+  document.getElementById('viewTitle').textContent=meta[0];
+  document.getElementById('viewSubtitle').textContent=meta[1];
+  var content=meta[2]();
+  var dyn=document.getElementById('dynContent');
+  dyn.innerHTML=content;
+  dyn.classList.add('fade-in');
+  setTimeout(function(){dyn.classList.remove('fade-in')},350);
+  if(['mash','boil','lauter','ferment','cip'].indexOf(CV)>=0) setTimeout(function(){init3D(CV)},200);
+  if(CV==='users') refreshUserList();
+  if(CV==='settings') refreshSettings();
+  if(CV==='access') refreshAccess();
+  refreshDisplay();
+}
+
+// ═══════════ DATA POLLING ═══════════
+function startPolling(){if(TI) clearInterval(TI);fetchData();TI=setInterval(fetchData,1000)}
+
+async function fetchData(){
+  if(BACKEND_AVAILABLE){
+    try{
+      var r=await fetch('/api/data',{signal:AbortSignal.timeout(3000)});
+      if(r.ok){D=await r.json();refreshDisplay();return}
+      BACKEND_AVAILABLE=false;updateNetworkUI();
+    }catch(e){}
+  }
+  if(!BACKEND_AVAILABLE){D=genMockData();refreshDisplay()}
+}
+
+// ═══════════ MOCK DATA ═══════════
+var Mock={_mt:62,_bt:85,_ft:18,_fp:1.2,_ms:0,_be:0,_ct:0,_tk:0};
+function genMockData(){
+  Mock._tk++;
+  if(Mock._ms===0){Mock._mt+=0.15;if(Mock._mt>=64){Mock._ms=1;Mock._mt=64}}
+  else if(Mock._ms===1){Mock._mt=64+Math.sin(Mock._tk*0.05)*0.6}
+  Mock._bt=Math.min(100,Mock._bt+(Mock._bt<98?0.12:0.01)+Math.sin(Mock._tk*0.1)*0.3);
+  Mock._be=Math.min(3600,Mock._be+1);
+  Mock._ft=18+Math.sin(Mock._tk*0.02)*0.5;Mock._fp=1.2+Math.sin(Mock._tk*0.03)*0.15;
+  Mock._ct=(Mock._ct+1)%300;
+  var mx=Mock._ms>=1&&Math.sin(Mock._tk*0.15)>-0.3;
+  var ba=Mock._bt>96;
+  var po=Math.sin(Mock._tk*0.1)>0.2;
+  var vo=Math.sin(Mock._tk*0.08)>-0.1;
+  var hp=Mock._fp>1.35;
+  var ca=Mock._tk%600<300;
+  return{
+    'PLC_PRG.fbMash.rTemp_PV':Mock._mt,'PLC_PRG.fbMash.rSet_Temp_Sacc':65,
+    'PLC_PRG.fbMash.eStep':Mock._ms,'PLC_PRG.fbMash.bCmd_Mixer':mx,
+    'PLC_PRG.fbBoil.rTemp_PV':Mock._bt,'PLC_PRG.fbBoil.bBoilingActive':ba,
+    'PLC_PRG.fbBoil.tElapsedTime':Mock._be,'PLC_PRG.fbBoil.tTotalBoilTime':3600,
+    'PLC_PRG.fbLauter.bPump_Recirc':po,'PLC_PRG.fbLauter.bValve_Sparge':vo,
+    'PLC_PRG.fbFerm_1.rTemp_PV':Mock._ft,'PLC_PRG.fbFerm_1.rPressure_PV':Mock._fp,
+    'PLC_PRG.fbFerm_1.bAlarm_HighPres':hp,
+    'PLC_PRG.fbCIP.sStatus':ca?'CLEANING':'IDLE','PLC_PRG.fbCIP.bPump_CIP':ca,
+    'PLC_PRG.fbCIP.tChemTime':Mock._ct
+  };
+}
+
+// ═══════════ METRIC HELPERS ═══════════
+function mc(en,id,un,cl,lb){
+  return '<div class="metric-card"><div class="mlabel">'+en+'</div><div class="mvalue" style="color:'+cl+'" id="m_'+id+'">--</div><div style="font-size:10px;color:var(--tx3);margin-top:2px">'+un+'</div><div class="mdesc">'+lb+'</div></div>';
+}
+function br(lb,vid,bid,cl){
+  return '<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--tx2);margin-bottom:3px"><span>'+lb+'</span><span id="'+vid+'" style="font-family:\'JetBrains Mono\',monospace;color:var(--tx)">--</span></div><div class="bar-wrap"><div id="'+bid+'" class="bar-fill" style="width:0;background:'+cl+'"></div></div></div>';
+}
+function sr(lb,id){
+  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border2);font-size:11px"><span style="color:var(--tx2)">'+lb+'</span><span style="display:flex;align-items:center;gap:4px"><span class="sdot off" style="width:5px;height:5px"></span><span id="'+id+'" style="color:var(--tx3)">--</span></span></div>';
+}
+function ctrl(s,lb){
+  var es=eStop[s],pm=procMode[s];
+  return '<div class="ctrl-panel"><div class="ctrl-title">'+lb+' Control Panel</div><div class="ctrl-row">'+
+    '<button class="btn-estop'+(es?' triggered':'')+'" id="estop_'+s+'" onclick="toggleES(\''+s+'\')"><i class="fas fa-exclamation-triangle"></i> '+(es?'E-STOP Active':'Emergency Stop')+'</button>'+
+    '<button class="btn-start" onclick="ctrlAction(\''+s+'\',\'start\')"><i class="fas fa-play"></i> Start</button>'+
+    '<button class="btn-ctrl" onclick="ctrlAction(\''+s+'\',\'stop\')"><i class="fas fa-stop"></i> Stop</button>'+
+    '<button class="btn-ctrl" onclick="ctrlAction(\''+s+'\',\'reset\')"><i class="fas fa-rotate-left"></i> Reset</button>'+
+    '<button class="btn-ctrl" onclick="ctrlAction(\''+s+'\',\'ack\')"><i class="fas fa-bell-slash"></i> Acknowledge</button>'+
+    '<span class="mode-badge '+(es?'estopped':(pm==='auto'?'auto':'manual'))+'" id="mode_'+s+'">'+(es?'E-Stopped':(pm==='auto'?'Auto':'Manual'))+'</span></div></div>';
+}
+
+// ═══════════ VIEWS ═══════════
+function renderOverview(){
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">'+
+    mc('Mash Temp','mash_temp','°C','#e8a840','Mash Temperature')+
+    mc('Boil Temp','boil_temp','°C','#d9554a','Boil Temperature')+
+    mc('Ferm Temp','ferm_temp','°C','#3a9ec8','Ferment Temp')+
+    mc('Pressure','ferm_press','Bar','#c89830','Ferm Pressure')+
+    mc('CIP Status','cip_status','','var(--green)','CIP Mode')+
+    mc('System','sys_status','','var(--accent)','Sys Status')+
+    '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:14px;letter-spacing:-.2px">Temperature Trends</div>'+
+    br('Mash','ov_mt','ov_mb','#e8a840')+br('Boil','ov_bt','ov_bb','#d9554a')+br('Ferment','ov_ft','ov_fb','#3a9ec8')+
+    '</div><div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:14px;letter-spacing:-.2px">Device Status</div>'+
+    sr('Mash Mixer','ov_mx')+sr('Boil Heater','ov_ht')+sr('CIP Pump','ov_cp')+sr('High Pressure Alarm','ov_al')+
+    '</div></div>';
+}
+
+function renderAccess(){
+  // Get LAN IP from network info
+  var pip = (NETWORK_INFO.server_primary_ip) || 'unknown';
+  var ips = (NETWORK_INFO.server_all_ips) || (NETWORK_INFO.serverIPs) || [];
+  var port = SERVER_PORT;
+  var lanUrls = ips.map(function(ip){return 'http://'+ip+':'+port}).join('\n');
+  if(!lanUrls) lanUrls = 'http://'+pip+':'+port;
+
+  return '<div class="access-hero">'+
+    '<div class="icon-big"><i class="fas fa-globe"></i></div>'+
+    '<h2>Access From Anywhere</h2>'+
+    '<p>BrewCraft can be accessed from any device — on the same WiFi, or remotely through a public tunnel.</p>'+
+    '</div>'+
+    '<div class="access-card"><h3><i class="fas fa-wifi" style="color:var(--accent);margin-right:6px"></i> Local Network (Same WiFi)</h3>'+
+    '<p style="font-size:12px;color:var(--tx2);margin-top:4px">Any device on the same WiFi can access using these addresses:</p>'+
+    '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">'+
+    ips.map(function(ip){return '<span class="ip-chip green">http://'+ip+':'+port+'</span>'}).join('')+
+    '</div></div>'+
+    '<div class="access-card"><h3><i class="fas fa-cloud" style="color:var(--green);margin-right:6px"></i> Remote Access (Public Tunnel)</h3>'+
+    '<p style="font-size:12px;color:var(--tx2);margin-top:4px" id="tunnelStatus">Checking tunnel status...</p>'+
+    '<div class="url" id="tunnelUrl" style="display:none"></div>'+
+    '<p style="font-size:11px;color:var(--tx3);margin-top:6px">The server automatically tries to establish a public tunnel via serveo.net. This may take 5-15 seconds after startup.</p></div>'+
+    '<div class="access-card"><h3><i class="fas fa-mobile-screen" style="color:var(--orange);margin-right:6px"></i> How to Connect</h3>'+
+    '<p style="font-size:12px;color:var(--tx2);margin-top:4px;line-height:1.7">1. Make sure the server is running<br>2. For LAN access: connect to the same WiFi and open the LAN address above<br>3. For remote access: use the public tunnel URL if available<br>4. If blocked, check: Windows Firewall, router AP isolation, or VPN settings</p></div>';
+}
+
+function refreshAccess(){
+  // Update tunnel info
+  var ts = document.getElementById('tunnelStatus');
+  var tu = document.getElementById('tunnelUrl');
+  if(!ts||!tu) return;
+  if(TUNNEL_URL){
+    ts.textContent = 'Public tunnel is active!';
+    ts.style.color = 'var(--green)';
+    tu.textContent = TUNNEL_URL;
+    tu.style.display = 'inline-block';
+  } else if(BACKEND_AVAILABLE){
+    // Try to get tunnel from health endpoint
+    fetch('/api/health').then(function(r){return r.json()}).then(function(d){
+      if(d.tunnel){
+        TUNNEL_URL = d.tunnel;
+        ts.textContent = 'Public tunnel is active!';
+        ts.style.color = 'var(--green)';
+        tu.textContent = TUNNEL_URL;
+        tu.style.display = 'inline-block';
+      } else {
+        ts.textContent = 'No public tunnel available. Server may still be establishing one, or SSH is not available.';
+        ts.style.color = 'var(--orange)';
+      }
+    }).catch(function(){});
+  } else {
+    ts.textContent = 'Demo mode — tunnel not available.';
+    ts.style.color = 'var(--tx3)';
+  }
+}
+
+function renderMash(){
+  var es=eStop.mash;
+  return '<div class="zone-header"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-wheat-awn" style="font-size:20px;color:var(--accent)"></i><div style="flex:1"><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">Mashing</h3><p style="font-size:10px;color:var(--tx2)">Starch conversion · 62-72°C</p></div><span style="font-size:10px;border:1px solid var(--border);color:var(--tx2);padding:4px 14px;border-radius:20px;background:var(--bg-subtle)">Step <b id="dm_step">0</b></span></div></div>'+
+    '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px"><div class="canvas-card" id="t3d_m"><div class="canvas-hint">Drag to rotate · Scroll to zoom</div></div><div>'+
+    '<div class="card" style="margin-bottom:10px"><div style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;font-weight:600">Current Temp PV</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:38px;font-weight:700"><span id="dm_temp">--</span><span style="font-size:14px;color:var(--tx3)">°C</span></div><div style="font-size:10px;color:var(--tx2);margin-top:12px;text-transform:uppercase;letter-spacing:.4px;font-weight:600">Setpoint SV</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:22px;font-weight:600;color:var(--accent)"><span id="dm_set">--</span><span style="font-size:11px">°C</span></div></div>'+
+    '<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:12px;font-weight:600">Mixer</div><i id="dm_mixer" class="fas fa-gear" style="font-size:28px;color:var(--tx3);transition:all .3s"></i><span id="dm_mixer_status" style="font-size:12px;font-weight:500">OFF</span><span id="dm_mixer_dot" class="sdot off" style="width:6px;height:6px"></span></div></div>'+
+    '</div></div>'+ctrl('mash','Mashing');
+}
+
+function renderBoil(){
+  var es=eStop.boil;
+  return '<div class="zone-header"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-fire" style="font-size:20px;color:var(--red)"></i><div style="flex:1"><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">Boiling</h3><p style="font-size:10px;color:var(--tx2)">Wort boiling · Hop addition</p></div><span id="db_badge" style="font-size:10px;background:var(--bg-subtle);color:var(--tx3);padding:4px 14px;border-radius:20px;border:1px solid var(--border)">Standby</span></div></div>'+
+    '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px"><div class="canvas-card" id="t3d_b"><div class="canvas-hint">Drag to rotate · Scroll to zoom</div></div><div>'+
+    '<div class="card" style="margin-bottom:10px"><div style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;font-weight:600">Current Temp PV</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:38px;font-weight:700"><span id="db_temp">--</span><span style="font-size:14px;color:var(--tx3)">°C</span></div><div style="font-size:10px;color:var(--tx2);margin-top:12px;text-transform:uppercase;letter-spacing:.4px;font-weight:600">Boil Progress</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:15px;font-weight:600;margin-bottom:5px" id="db_time">--</div><div class="bar-wrap"><div id="db_bar" class="bar-fill" style="width:0;background:var(--red)"></div></div></div>'+
+    '<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:12px;font-weight:600">Heater</div><i class="fas fa-bolt" style="font-size:26px;color:var(--tx3);transition:all .3s" id="db_heater_icon"></i><span id="db_heater_text" style="font-size:12px">Off</span><span id="db_heater_dot" class="sdot off" style="width:6px;height:6px"></span></div></div>'+
+    '</div></div>'+ctrl('boil','Boiling');
+}
+
+function renderLauter(){
+  return '<div class="zone-header"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-droplet" style="font-size:20px;color:var(--accent)"></i><div><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">Lautering</h3><p style="font-size:10px;color:var(--tx2)">Wort separation · Sparging</p></div></div></div>'+
+    '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px"><div class="canvas-card" id="t3d_l"><div class="canvas-hint">Drag to rotate · Scroll to zoom</div></div><div>'+
+    '<div class="card" style="margin-bottom:10px;display:flex;flex-direction:column;align-items:center;padding:24px"><i id="dl_pump" class="fas fa-gear" style="font-size:44px;color:var(--tx3);margin-bottom:10px;transition:all .3s"></i><div style="font-size:14px;font-weight:600">Recirc Pump</div><div style="display:flex;align-items:center;gap:5px;margin-top:5px"><span id="dl_pump_dot" class="sdot off" style="width:6px;height:6px"></span><span id="dl_pump_status" style="font-size:11px;color:var(--tx2)">Stopped</span></div></div>'+
+    '<div class="card" style="display:flex;flex-direction:column;align-items:center;padding:24px"><i id="dl_valve" class="fas fa-circle-xmark" style="font-size:44px;color:var(--tx3);margin-bottom:10px;transition:all .3s"></i><div style="font-size:14px;font-weight:600">Sparge Valve</div><div style="display:flex;align-items:center;gap:5px;margin-top:5px"><span id="dl_valve_dot" class="sdot off" style="width:6px;height:6px"></span><span id="dl_valve_status" style="font-size:11px;color:var(--tx2)">Closed</span></div></div>'+
+    '</div></div>'+ctrl('lauter','Lautering');
+}
+
+function renderFerment(){
+  return '<div class="zone-header"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-flask" style="font-size:20px;color:var(--teal)"></i><div style="flex:1"><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">Fermentation</h3><p style="font-size:10px;color:var(--tx2)">Yeast activity · Temp & pressure</p></div><span id="df_alarm" style="display:none;font-size:10px;background:rgba(255,59,48,.06);color:var(--red);padding:4px 14px;border-radius:20px;animation:pulse 1.5s infinite"><i class="fas fa-bell"></i> High Pressure</span></div></div>'+
+    '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px"><div class="canvas-card" id="t3d_f"><div class="canvas-hint">Drag to rotate · Scroll to zoom</div></div><div>'+
+    '<div class="card" style="margin-bottom:10px;display:flex;flex-direction:column;align-items:center;padding:20px"><div style="width:110px;height:110px;border-radius:50%;border:3px solid var(--border2);display:flex;align-items:center;justify-content:center;background:var(--bg-subtle)"><span id="df_temp" style="font-family:\'JetBrains Mono\',monospace;font-size:28px;font-weight:700;color:var(--teal)">--</span></div><div style="font-size:10px;color:var(--tx2);margin-top:7px;text-transform:uppercase;letter-spacing:.4px;font-weight:600">Temp °C</div></div>'+
+    '<div class="card" style="display:flex;flex-direction:column;align-items:center;padding:20px"><div style="width:110px;height:110px;border-radius:50%;border:3px solid var(--border2);display:flex;align-items:center;justify-content:center;background:var(--bg-subtle)"><span id="df_press" style="font-family:\'JetBrains Mono\',monospace;font-size:28px;font-weight:700;color:#c89830">--</span></div><div style="font-size:10px;color:var(--tx2);margin-top:7px;text-transform:uppercase;letter-spacing:.4px;font-weight:600">Press Bar</div></div>'+
+    '</div></div>'+ctrl('ferment','Fermentation');
+}
+
+function renderCip(){
+  return '<div class="zone-header"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-rotate" style="font-size:20px;color:var(--green)"></i><div><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">CIP Purification</h3><p style="font-size:10px;color:var(--tx2)">Automated cleaning & sanitization</p></div></div></div>'+
+    '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px"><div class="canvas-card" id="t3d_c"><div class="canvas-hint">Drag to rotate · Scroll to zoom</div></div><div>'+
+    '<div class="card" style="margin-bottom:10px;display:flex;flex-direction:column;align-items:center;padding:20px"><div style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:5px">Current Mode</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:24px;font-weight:700;color:var(--green)" id="dc_status">--</div></div>'+
+    '<div class="card" style="margin-bottom:10px;display:flex;flex-direction:column;align-items:center;padding:20px"><i class="fas fa-fan" style="font-size:40px;color:var(--tx3);margin-bottom:8px;transition:all .3s" id="dc_pump_icon"></i><div style="font-size:13px;font-weight:600">CIP Pump</div><div style="display:flex;align-items:center;gap:4px;margin-top:4px"><span id="dc_pump_dot" class="sdot off" style="width:6px;height:6px"></span><span id="dc_pump_status" style="font-size:10px;color:var(--tx2)">Off</span></div></div>'+
+    '<div class="card" style="display:flex;flex-direction:column;align-items:center;padding:20px"><div style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:5px">Timer</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:26px;font-weight:700"><span id="dc_time">0</span><span style="font-size:11px;color:var(--tx3)"> s</span></div></div>'+
+    '</div></div>'+ctrl('cip','CIP');
+}
+
+// ═══════════ USER MANAGEMENT ═══════════
+function renderUsers(){
+  return '<div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-users" style="font-size:24px;color:var(--accent)"></i><div><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">User Management</h3><p style="font-size:10px;color:var(--tx2)">Manage registered accounts</p></div><button class="btn-start" onclick="refreshUserList()" style="margin-left:auto"><i class="fas fa-sync-alt"></i> Refresh</button></div></div>'+
+    '<div class="card"><div style="overflow-x:auto"><table class="apple-table"><thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Actions</th></tr></thead><tbody id="userTableBody"><tr><td colspan="4" style="text-align:center;color:var(--tx3);padding:30px">Loading...</td></tr></tbody></table></div></div>';
+}
+
+async function refreshUserList(){
+  var tbody=document.getElementById('userTableBody');
+  if(!tbody) return;
+  if(!BACKEND_AVAILABLE){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--tx3);padding:30px">Not available in Demo Mode<br><span style="font-size:10px">Connect to backend server</span></td></tr>';return}
+  try{
+    var r=await fetch('/api/admin/users');var d=await r.json();
+    if(d.success&&d.users){
+      if(d.users.length===0){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--tx3);padding:30px">No users registered</td></tr>'}
+      else{
+        tbody.innerHTML=d.users.map(function(u){
+          return '<tr><td>'+u.id+'</td><td><strong>'+escHtml(u.username)+'</strong></td><td>'+(u.email||'<span style="color:var(--tx3)">-</span>')+'</td><td>'+
+            (u.username===(U?U.username:'')?'<span style="font-size:10px;color:var(--tx3)">Current user</span>':'<button class="del-btn" onclick="deleteUser(\''+escHtml(u.username)+'\')"><i class="fas fa-trash"></i> Delete</button>')+
+            '</td></tr>';
+        }).join('');
+      }
+    }else{tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--red);padding:30px">'+(d.message||'Failed to load')+'</td></tr>'}
+  }catch(e){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--tx3);padding:30px">Failed to load</td></tr>'}
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function deleteUser(username){
+  showCf('Delete User','Are you sure you want to delete <b>'+escHtml(username)+'</b>? This cannot be undone.',async function(){
+    try{
+      var r=await fetch('/api/admin/users/'+encodeURIComponent(username),{method:'DELETE'});
+      var d=await r.json();
+      if(d.success){toast('User deleted','ok');refreshUserList()}
+      else toast(d.message||'Delete failed','err')
+    }catch(e){toast('Network error','err')}
+  });
+}
+
+// ═══════════ SETTINGS ═══════════
+function renderSettings(){
+  return '<div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:10px"><i class="fas fa-gear" style="font-size:24px;color:var(--accent)"></i><div><h3 style="font-size:17px;font-weight:700;letter-spacing:-.3px">System Settings</h3><p style="font-size:10px;color:var(--tx2)">Network · Firewall · Auto-start</p></div></div></div>'+
+    '<div class="card" id="settingsContent"><div style="text-align:center;color:var(--tx3);padding:24px">Loading...</div></div>';
+}
+
+async function refreshSettings(){
+  var el=document.getElementById('settingsContent');
+  if(!el) return;
+  if(!BACKEND_AVAILABLE){el.innerHTML='<div style="text-align:center;color:var(--tx3);padding:30px">Not available in Demo Mode</div>';return}
+  try{
+    var r=await fetch('/api/setup/status');var d=await r.json();
+    var fwOk=d.firewall_configured?'<span style="color:var(--green);font-weight:600"><i class="fas fa-check-circle"></i> Configured</span>':'<span style="color:var(--red);font-weight:600"><i class="fas fa-times-circle"></i> Not Configured</span>';
+    var stOk=d.startup_task_exists?'<span style="color:var(--green);font-weight:600"><i class="fas fa-check-circle"></i> Enabled</span>':'<span style="color:var(--orange);font-weight:600"><i class="fas fa-exclamation-circle"></i> Not Configured</span>';
+    var ipsHtml=(d.all_ips&&d.all_ips.length>0)?'<div class="ip-chips">'+d.all_ips.map(function(ip){return '<span class="ip-chip">'+ip+'</span>'}).join('')+'</div>':'';
+    var urlsHtml=(d.access_urls&&d.access_urls.length>0)?'<div class="ip-chips">'+d.access_urls.map(function(u){return '<span class="ip-chip green">'+u+'</span>'}).join('')+'</div>':'';
+
+    el.innerHTML=
+      '<div class="setting-row"><div class="left"><h4>Firewall</h4><p>Windows Firewall rule for port '+(d.port||'5090')+'</p></div><div>'+fwOk+'</div></div>'+
+      '<div class="setting-row"><div class="left"><h4>Auto-Start</h4><p>Windows Task — launches server on login</p></div><div>'+stOk+'</div></div>'+
+      '<div class="setting-row"><div class="left"><h4>Server IPs</h4><p>Local network addresses</p>'+ipsHtml+'</div><div></div></div>'+
+      '<div class="setting-row"><div class="left"><h4>Access URLs</h4><p>Other devices use these addresses</p>'+urlsHtml+'</div><div></div></div>'+
+      '<div class="setting-row"><div class="left"><h4>Quick Actions</h4><p>Requires admin privileges</p></div><div style="display:flex;gap:8px">'+
+      '<button class="nbtn primary" onclick="setupFirewall()"><i class="fas fa-shield-halved"></i> Configure Firewall</button>'+
+      '<button class="nbtn primary" onclick="setupAutostart()"><i class="fas fa-clock"></i> Configure Auto-Start</button></div></div>'+
+      '<div class="setting-row"><div class="left"><h4>Setup Script</h4><p>One-time permanent configuration</p></div><div style="font-size:12px;color:var(--tx3)">Run setup.bat as Administrator</div></div>';
+  }catch(e){el.innerHTML='<div style="text-align:center;color:var(--tx3);padding:30px">Unable to load settings</div>'}
+}
+
+async function setupFirewall(){
+  if(!BACKEND_AVAILABLE){toast('Server unavailable','err');return}
+  try{var r=await fetch('/api/setup/firewall',{method:'POST'});var d=await r.json();toast(d.message,d.success?'ok':'err');refreshSettings()}catch(e){toast('Request failed','err')}
+}
+async function setupAutostart(){
+  if(!BACKEND_AVAILABLE){toast('Server unavailable','err');return}
+  try{var r=await fetch('/api/setup/autostart',{method:'POST'});var d=await r.json();toast(d.message,d.success?'ok':'err');refreshSettings()}catch(e){toast('Request failed','err')}
+}
+
+// ═══════════ CONTROLS ═══════════
+function toggleES(s){
+  if(!eStop[s]){
+    showCf('Trigger E-Stop','Activate emergency stop on <b>'+s+'</b> workstation?',function(){
+      eStop[s]=true;procMode[s]='manual';addLog('E-STOP: '+s);renderView();
+    });
+  }else{
+    showCf('Release E-Stop','Release emergency stop on <b>'+s+'</b> workstation?',function(){
+      eStop[s]=false;addLog('E-STOP released: '+s);renderView();
+    });
+  }
+}
+
+function ctrlAction(s,action){
+  if(eStop[s]&&action!=='reset'){toast('Release E-Stop first','err');return}
+  var acts={
+    start:function(){procMode[s]='auto';addLog(s+' started');toast(s+' started','ok')},
+    stop:function(){procMode[s]='manual';addLog(s+' stopped');toast(s+' stopped','ok')},
+    reset:function(){eStop[s]=false;procMode[s]='auto';addLog(s+' reset');toast(s+' reset','ok')},
+    ack:function(){addLog(s+' acknowledged');toast(s+' alarm acknowledged','ok')}
+  };
+  if(acts[action]) acts[action]();
+  renderView();
+}
+
+function showCf(title,msg,cb){
+  document.getElementById('cfTitle').textContent=title;
+  document.getElementById('cfMsg').innerHTML=msg;
+  document.getElementById('cfOverlay').style.display='';
+  document.getElementById('cfOkBtn').onclick=function(){closeCf();cb()};
+}
+function closeCf(){document.getElementById('cfOverlay').style.display='none'}
+
+function addLog(msg,isWarn){
+  var l=document.getElementById('logArea');if(!l) return;
+  var d=document.createElement('div');
+  d.className='log-line'+(isWarn?' warn':'');
+  d.textContent='> '+msg;
+  l.insertBefore(d,l.firstChild);
+  if(l.children.length>50) l.lastChild.remove();
+}
+
+// ═══════════ REFRESH DISPLAY ═══════════
+function refreshDisplay(){
+  if(!D||!Object.keys(D).length) return;
+  var mt=D['PLC_PRG.fbMash.rTemp_PV']||0,ms=D['PLC_PRG.fbMash.rSet_Temp_Sacc']||0;
+  var mstep=D['PLC_PRG.fbMash.eStep']||0,mmix=D['PLC_PRG.fbMash.bCmd_Mixer'];
+  var bt=D['PLC_PRG.fbBoil.rTemp_PV']||0,bboil=D['PLC_PRG.fbBoil.bBoilingActive'];
+  var belap=D['PLC_PRG.fbBoil.tElapsedTime']||0,btot=D['PLC_PRG.fbBoil.tTotalBoilTime']||1;
+  var lp=D['PLC_PRG.fbLauter.bPump_Recirc'],lv=D['PLC_PRG.fbLauter.bValve_Sparge'];
+  var ft=D['PLC_PRG.fbFerm_1.rTemp_PV']||0,fp=D['PLC_PRG.fbFerm_1.rPressure_PV']||0;
+  var fa=D['PLC_PRG.fbFerm_1.bAlarm_HighPres'];
+  var cs=D['PLC_PRG.fbCIP.sStatus']||'IDLE',cp=D['PLC_PRG.fbCIP.bPump_CIP'];
+  var ct=D['PLC_PRG.fbCIP.tChemTime']||0;
+  var esM=eStop.mash,esB=eStop.boil;
+  var sysStatus=(esM||esB)?'E-Stopped':(bboil?'Heating':(mmix?'Mashing':'Standby'));
+
+  setT('m_mash_temp',mt.toFixed(1)+' C');setT('m_boil_temp',bt.toFixed(1)+' C');
+  setT('m_ferm_temp',ft.toFixed(1)+' C');setT('m_ferm_press',fp.toFixed(2)+' Bar');
+  setT('m_cip_status',(esM||esB)?'STOPPED':cs);setT('m_sys_status',sysStatus);
+  setB('ov_mb',mt);setT('ov_mt',mt.toFixed(1)+' C');
+  setB('ov_bb',bt);setT('ov_bt',bt.toFixed(1)+' C');
+  setB('ov_fb',(ft/25)*100);setT('ov_ft',ft.toFixed(1)+' C');
+  setS('ov_mx',mmix,'Running','Off');setS('ov_ht',bboil,'Heating','Off');
+  setS('ov_cp',cp,'Running','Off');setS('ov_al',fa,'ALARM!','Normal');
+
+  setT('dm_temp',mt.toFixed(1));setT('dm_set',ms.toFixed(1));setT('dm_step',mstep);
+  setEl('dm_mixer',function(e){if(mmix&&!esM){e.classList.add('fa-spin');e.style.color='var(--green)'}else{e.classList.remove('fa-spin');e.style.color='var(--tx3)'}});
+  setT('dm_mixer_status',esM?'STOPPED':(mmix?'Running':'Off'));setDot('dm_mixer_dot',mmix&&!esM);
+  update3DLiquid('mash',esM?0:mt);
+
+  setT('db_temp',bt.toFixed(1));setT('db_time',belap+' / '+btot+' s');setB('db_bar',(belap/btot)*100);
+  setEl('db_badge',function(e){if(esB){e.textContent='STOPPED';e.style.color='var(--red)'}else if(bboil){e.textContent='Heating';e.style.color='var(--red)'}else{e.textContent='Standby';e.style.color='var(--tx3)'}});
+  setEl('db_heater_icon',function(e){e.style.color=bboil&&!esB?'var(--red)':'var(--tx3)'});
+  setT('db_heater_text',esB?'STOPPED':(bboil?'Heating':'Off'));setDot('db_heater_dot',bboil&&!esB);
+  update3DLiquid('boil',esB?0:bt);
+
+  setEl('dl_pump',function(e){if(lp&&!esM){e.classList.add('fa-spin');e.style.color='var(--green)'}else{e.classList.remove('fa-spin');e.style.color='var(--tx3)'}});
+  setT('dl_pump_status',lp?'Running':'Stopped');setDot('dl_pump_dot',lp);
+  setEl('dl_valve',function(e){if(lv){e.className='fas fa-circle-check';e.style.color='var(--green)'}else{e.className='fas fa-circle-xmark';e.style.color='var(--tx3)'}});
+  setT('dl_valve_status',lv?'Open':'Closed');setDot('dl_valve_dot',lv);
+  update3DLiquid('lauter',esM?0:55);
+
+  setT('df_temp',ft.toFixed(1));setT('df_press',fp.toFixed(2));
+  setEl('df_alarm',function(e){e.style.display=fa?'inline':'none'});
+  update3DLiquid('ferment',ft>0?Math.min(100,ft):0);
+
+  setT('dc_status',cs);setT('dc_time',ct);
+  setEl('dc_pump_icon',function(e){if(cp){e.classList.add('fa-spin');e.style.color='var(--green)'}else{e.classList.remove('fa-spin');e.style.color='var(--tx3)'}});
+  setT('dc_pump_status',cp?'Running':'Off');setDot('dc_pump_dot',cp);
+  update3DLiquid('cip',cp?35:0);
+
+  ['mash','boil','lauter','ferment','cip'].forEach(function(s){
+    var mb=document.getElementById('mode_'+s);if(!mb) return;
+    var es=eStop[s],pm=procMode[s];
+    mb.textContent=es?'E-Stopped':(pm==='auto'?'Auto':'Manual');
+    mb.className='mode-badge '+(es?'estopped':(pm==='auto'?'auto':'manual'));
+    var eb=document.getElementById('estop_'+s);
+    if(eb){eb.className='btn-estop'+(es?' triggered':'');eb.innerHTML='<i class="fas fa-exclamation-triangle"></i> '+(es?'E-STOP Active':'Emergency Stop')}
+  });
+
+  var ud=document.getElementById('userDisplay');
+  if(ud&&U) ud.textContent=U.username;
+}
+
+function setT(id,t){var e=document.getElementById(id);if(e) e.textContent=t}
+function setB(id,p){var e=document.getElementById(id);if(e) e.style.width=Math.min(100,Math.max(0,p))+'%'}
+function setEl(id,fn){var e=document.getElementById(id);if(e) fn(e)}
+function setDot(id,on){var e=document.getElementById(id);if(!e) return;e.className='sdot '+(on?'ok':'off');e.style.width=e.style.height='6px'}
+function setS(id,on,tOn,tOff){var e=document.getElementById(id);if(!e) return;e.textContent=on?tOn:tOff;e.style.color=on?(tOn==='ALARM!'?'var(--red)':'var(--green)'):'var(--tx3)';var p=e.parentElement;if(p){var dot=p.querySelector('.sdot');if(dot){dot.className='sdot '+(on?(tOn==='ALARM!'?'warn':'ok'):'off');dot.style.width=dot.style.height='6px'}}}
+
+// ═══════════ SAVE SNAPSHOT ═══════════
+async function saveSnapshot(){
+  var btn=document.getElementById('saveBtn'),orig=btn.innerHTML;
+  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i><span>Saving...</span>';btn.disabled=true;
+  try{
+    if(BACKEND_AVAILABLE) try{await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)})}catch(e){}
+    var snaps=JSON.parse(localStorage.getItem('bc_snapshots')||'[]');
+    snaps.push({time:new Date().toISOString(),data:D});
+    if(snaps.length>50) snaps.shift();
+    localStorage.setItem('bc_snapshots',JSON.stringify(snaps));
+    addLog('Snapshot saved ['+snaps.length+']');
+    btn.innerHTML='<i class="fas fa-check" style="color:var(--green)"></i><span>Saved</span>';
+  }catch(e){btn.innerHTML='<i class="fas fa-times" style="color:var(--red)"></i><span>Failed</span>'}
+  setTimeout(function(){btn.innerHTML=orig;btn.disabled=false},1500);
+}
+
+// ═══════════ LAZY THREE.JS ═══════════
+var THREE_LOADED=false,THREE_LOADING=false,THREE_PROMISE=null;
+function loadThreeJS(){
+  if(THREE_LOADED) return Promise.resolve(window.THREE);
+  if(THREE_LOADING) return THREE_PROMISE;
+  THREE_LOADING=true;
+  THREE_PROMISE=new Promise(function(resolve,reject){
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload=function(){THREE_LOADED=true;resolve(window.THREE)};
+    s.onerror=function(){THREE_LOADING=false;reject(new Error('Failed'))};
+    document.head.appendChild(s);
+  });
+  return THREE_PROMISE;
+}
+
+function init3D(view){
+  var ids={mash:'t3d_m',boil:'t3d_b',lauter:'t3d_l',ferment:'t3d_f',cip:'t3d_c'};
+  var id=ids[view];if(!id) return;
+  var ct=document.getElementById(id);if(!ct||scenes[view]) return;
+  if(_3D_INIT[view]) return;
+  _3D_INIT[view]=true;
+  ct.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%"><div style="text-align:center;color:var(--tx3)"><i class="fas fa-spinner fa-spin" style="font-size:28px;margin-bottom:10px;display:block"></i><span style="font-size:12px;font-weight:500">Loading 3D Engine...</span></div></div>';
+  loadThreeJS().then(function(THREE){
+    if(!ct||!document.getElementById(id)) return;
+    ct.innerHTML='';
+    buildTank(view,ct,THREE);
+  }).catch(function(){
+    if(ct) ct.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--tx3);font-size:13px">3D engine failed to load</div>';
+  });
+}
+
+function buildTank(view,ct,THREE){
+  var W=ct.clientWidth,H=ct.clientHeight;
+  var scene=new THREE.Scene();scene.background=new THREE.Color('#f6f8fb');scene.fog=new THREE.Fog('#f6f8fb',8,22);
+  var camera=new THREE.PerspectiveCamera(40,W/H,0.3,30);camera.position.set(4.5,2.5,6.5);camera.lookAt(0,0.3,0);
+  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(W,H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  ct.appendChild(renderer.domElement);
+
+  var amb=new THREE.AmbientLight('#bcc8d8',1.0);scene.add(amb);
+  var sun=new THREE.DirectionalLight('#fffef8',2.2);sun.position.set(8,12,5);
+  sun.castShadow=true;sun.shadow.mapSize.set(512,512);
+  sun.shadow.camera.near=0.3;sun.shadow.camera.far=40;
+  sun.shadow.camera.left=-7;sun.shadow.camera.right=7;
+  sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;
+  sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;scene.add(sun);
+  var fill=new THREE.DirectionalLight('#c8d8e8',0.8);fill.position.set(-3,3,-2);scene.add(fill);
+  var rimL=new THREE.DirectionalLight('#ffffff',0.7);rimL.position.set(0,0.5,6);scene.add(rimL);
+  var botL=new THREE.DirectionalLight('#8899aa',0.4);botL.position.set(0,-1,3);scene.add(botL);
+
+  var gGeo=new THREE.CircleGeometry(4,48);
+  var gMat=new THREE.MeshStandardMaterial({color:'#eef1f6',roughness:0.9,metalness:0.02});
+  var ground=new THREE.Mesh(gGeo,gMat);ground.rotation.x=-Math.PI/2;ground.position.y=-2.2;
+  ground.receiveShadow=true;scene.add(ground);
+
+  var tank=new THREE.Group();scene.add(tank);
+  var bodyGeo=new THREE.CylinderGeometry(0.72,0.72,2.6,64);
+  var bodyMat=new THREE.MeshStandardMaterial({color:'#e8ecf2',roughness:0.22,metalness:0.92});
+  var body=new THREE.Mesh(bodyGeo,bodyMat);body.position.y=0;
+  body.castShadow=true;body.receiveShadow=true;body.name='body';tank.add(body);
+
+  var coneGeo=new THREE.CylinderGeometry(0.28,0.72,0.7,64);
+  var coneMat=new THREE.MeshStandardMaterial({color:'#e4e8ee',roughness:0.25,metalness:0.9});
+  var cone=new THREE.Mesh(coneGeo,coneMat);cone.position.y=-1.65;
+  cone.castShadow=true;cone.receiveShadow=true;tank.add(cone);
+
+  var outletGeo=new THREE.CylinderGeometry(0.08,0.08,0.25,32);
+  var outletMat=new THREE.MeshStandardMaterial({color:'#d0d4da',roughness:0.3,metalness:0.85});
+  var outlet=new THREE.Mesh(outletGeo,outletMat);outlet.position.y=-2.08;outlet.castShadow=true;tank.add(outlet);
+
+  var domeGeo=new THREE.SphereGeometry(0.72,64,32,0,Math.PI*2,0,Math.PI/2.8);
+  var dome=new THREE.Mesh(domeGeo,bodyMat);dome.position.y=1.3;dome.castShadow=true;tank.add(dome);
+
+  var flangeGeo=new THREE.TorusGeometry(0.74,0.04,16,64);
+  var flangeMat=new THREE.MeshStandardMaterial({color:'#d8dce2',roughness:0.2,metalness:0.95});
+  var flange=new THREE.Mesh(flangeGeo,flangeMat);flange.position.y=1.3;
+  flange.rotation.x=Math.PI/2;flange.castShadow=true;tank.add(flange);
+
+  var manwayGeo=new THREE.CylinderGeometry(0.25,0.25,0.08,48);
+  var manwayMat=new THREE.MeshStandardMaterial({color:'#d4d8de',roughness:0.25,metalness:0.9});
+  var manway=new THREE.Mesh(manwayGeo,manwayMat);manway.position.y=1.68;manway.castShadow=true;tank.add(manway);
+
+  for(var i=0;i<3;i++){
+    var angle=(i/3)*Math.PI*2;
+    var legGeo=new THREE.CylinderGeometry(0.06,0.07,1.5,16);
+    var legMat=new THREE.MeshStandardMaterial({color:'#d0d4da',roughness:0.35,metalness:0.8});
+    var leg=new THREE.Mesh(legGeo,legMat);
+    leg.position.x=Math.cos(angle)*0.55;leg.position.z=Math.sin(angle)*0.55;
+    leg.position.y=-2.6;leg.castShadow=true;leg.receiveShadow=true;tank.add(leg);
+    var footGeo=new THREE.CylinderGeometry(0.1,0.09,0.08,16);
+    var foot=new THREE.Mesh(footGeo,legMat);
+    foot.position.copy(leg.position);foot.position.y=-3.35;foot.castShadow=true;tank.add(foot);
+  }
+
+  var gaugeGeo=new THREE.CylinderGeometry(0.03,0.03,2.4,16);
+  var gaugeMat=new THREE.MeshStandardMaterial({color:'#c8ced6',roughness:0.2,metalness:0.9});
+  var gauge=new THREE.Mesh(gaugeGeo,gaugeMat);gauge.position.set(0.82,0,0);gauge.castShadow=true;tank.add(gauge);
+
+  for(var y=-1;y<=1;y+=0.5){
+    var brGeo=new THREE.CylinderGeometry(0.02,0.02,0.15,8);
+    var br=new THREE.Mesh(brGeo,gaugeMat);br.rotation.z=Math.PI/2;br.position.set(0.73,y,0);tank.add(br);
+  }
+
+  function addPipe(x,y,z,rx,ry,rz,len){
+    var pGeo=new THREE.CylinderGeometry(0.05,0.05,len,24);
+    var pMat=new THREE.MeshStandardMaterial({color:'#ccd2d8',roughness:0.28,metalness:0.88});
+    var pipe=new THREE.Mesh(pGeo,pMat);pipe.position.set(x,y,z);
+    pipe.rotation.set(rx,ry,rz);pipe.castShadow=true;tank.add(pipe);
+  }
+  addPipe(0.78,-0.5,0,0,0,Math.PI/2,0.7);
+  addPipe(-0.78,0.5,0,0,0,Math.PI/2,0.7);
+
+  var liqColor=view==='mash'?'#e8a840':view==='boil'?'#d9554a':view==='ferment'?'#c89830':'#3a9ec8';
+  var liqMat=new THREE.MeshStandardMaterial({color:liqColor,roughness:0.12,metalness:0.03,transparent:true,opacity:0.82,emissive:liqColor,emissiveIntensity:0.15});
+  var liquid=new THREE.Mesh(new THREE.CylinderGeometry(0.63,0.63,1.0,64),liqMat);
+  liquid.position.y=-0.65;liquid.name='liquid';tank.add(liquid);
+
+  var dragging=false,px=0,py=0,theta=0.6,phi=0.55,rad=6.5;
+  var tTheta=0.6,tPhi=0.55,tRad=6.5;
+  ct.addEventListener('mousedown',function(e){dragging=true;px=e.clientX;py=e.clientY;ct.style.cursor='grabbing'});
+  window.addEventListener('mouseup',function(){dragging=false;if(ct) ct.style.cursor='grab'});
+  window.addEventListener('mousemove',function(e){
+    if(!dragging) return;
+    tTheta-=(e.clientX-px)*0.006;
+    tPhi=Math.max(-0.2,Math.min(1.3,tPhi-(e.clientY-py)*0.006));
+    px=e.clientX;py=e.clientY;
+  });
+  ct.addEventListener('wheel',function(e){e.preventDefault();tRad=Math.max(3.5,Math.min(11,tRad+e.deltaY*0.008))},{passive:false});
+  ct.addEventListener('touchstart',function(e){if(e.touches.length===1){dragging=true;px=e.touches[0].clientX;py=e.touches[0].clientY}});
+  window.addEventListener('touchend',function(){dragging=false});
+  window.addEventListener('touchmove',function(e){
+    if(!dragging) return;
+    tTheta-=(e.touches[0].clientX-px)*0.006;
+    tPhi=Math.max(-0.2,Math.min(1.3,tPhi-(e.touches[0].clientY-py)*0.006));
+    px=e.touches[0].clientX;py=e.touches[0].clientY;
+  });
+
+  var autoRot=true;
+  ct.addEventListener('mousedown',function(){autoRot=false});
+  ct.addEventListener('touchstart',function(){autoRot=false});
+  setTimeout(function(){autoRot=false},8000);
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(autoRot) tTheta+=0.002;
+    theta+=(tTheta-theta)*0.08;phi+=(tPhi-phi)*0.08;rad+=(tRad-rad)*0.08;
+    camera.position.x=rad*Math.sin(theta)*Math.cos(phi);
+    camera.position.y=rad*Math.sin(phi);
+    camera.position.z=rad*Math.cos(theta)*Math.cos(phi);
+    camera.lookAt(0,0.2,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  var ro=new ResizeObserver(function(){
+    var w2=ct.clientWidth,h2=ct.clientHeight;
+    renderer.setSize(w2,h2);camera.aspect=w2/h2;camera.updateProjectionMatrix();
+  });
+  ro.observe(ct);
+  scenes[view]={scene:scene,liquid:liquid,renderer:renderer,ro:ro};
+}
+
+function update3DLiquid(view,level){
+  var s=scenes[view];if(!s||!s.liquid) return;
+  var pct=Math.max(0,Math.min(1,level/100));
+  var minY=-1.85,maxY=1.2;
+  var ty=minY+(maxY-minY)*(pct||0.001);
+  s.liquid.position.y+=(ty-s.liquid.position.y)*0.12;
+  s.liquid.scale.y+=(Math.max(0.001,pct)-s.liquid.scale.y)*0.12;
+  s.liquid.visible=pct>0.005;
+}
+
+// ═══════════ INIT ═══════════
+(function init(){
+  var savedUser=ldR();
+  if(savedUser){document.getElementById('loginUser').value=savedUser;document.getElementById('loginRemember').checked=true}
+  probeBackend();
+  setTimeout(fetchNetworkInfo,1500);
+  setTimeout(checkSession,2000);
+  var s=document.createElement('style');
+  s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

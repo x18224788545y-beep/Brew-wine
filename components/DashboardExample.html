@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暗黑风格Dashboard示例</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入配置文件 -->
+    <script type="module">
+        // 动态导入配置文件（如果浏览器支持ES模块）
+        try {
+            const { factoryZones } = await import('../config.js');
+            window.factoryZones = factoryZones;
+        } catch (e) {
+            console.log('使用默认配置');
+        }
+    </script>
+    <!-- 引入 MachineCard 组件 -->
+    <script src="MachineCard.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 页面标题 -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-center text-cyan-400">精酿啤酒生产监控系统</h1>
+            <p class="text-gray-500 text-center mt-2">暗黑风格Dashboard示例</p>
+        </div>
+
+        <!-- Dashboard 内容区域 -->
+        <div id="dashboard-content" class="space-y-8">
+            <!-- 区域将通过 JavaScript 动态生成 -->
+        </div>
+    </div>
+
+    <script>
+        // 示例数据
+        const sampleData = {
+            "fbSilo": {
+                "rWeight_Ton": "25.5",
+                "sStatus": "运行中"
+            },
+            "fbMilling": {
+                "rRPM": "1250",
+                "rCurrent": "45.8 A"
+            },
+            "fbMashing": {
+                "rTemp": "65.2 °C",
+                "sStatus": "糖化中"
+            },
+            "fbLautering": {
+                "rDiffPress": "0.8 bar",
+                "bPump": "运行"
+            },
+            "fbBoiling": {
+                "rTemp": "102.5 °C",
+                "bHeating": "开启"
+            }
+        };
+
+        // 默认工厂区域配置（如果config.js加载失败）
+        const defaultFactoryZones = [
+            {
+                title: "原料处理区 (Raw Materials)",
+                color: "border-l-4 border-gray-500",
+                units: [
+                    { id: "fbSilo", name: "原料仓", tags: ["rWeight_Ton", "sStatus"], icon: "🏭" },
+                    { id: "fbMilling", name: "粉碎机组", tags: ["rRPM", "rCurrent"], icon: "⚙️" }
+                ]
+            },
+            {
+                title: "热工糖化区 (Brewhouse)",
+                color: "border-l-4 border-orange-500",
+                units: [
+                    { id: "fbMashing", name: "糖化锅", tags: ["rTemp", "sStatus"], icon: "🔥" },
+                    { id: "fbLautering", name: "过滤槽", tags: ["rDiffPress", "bPump"], icon: "🚿" },
+                    { id: "fbBoiling", name: "煮沸锅", tags: ["rTemp", "bHeating"], icon: "♨️" }
+                ]
+            }
+        ];
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 使用配置文件或默认配置
+            const factoryZones = window.factoryZones || defaultFactoryZones;
+            const dashboardContent = document.getElementById('dashboard-content');
+
+            // 遍历每个工厂区域
+            factoryZones.forEach((zone, zoneIndex) => {
+                // 创建区域容器
+                const zoneElement = document.createElement('div');
+                zoneElement.className = `rounded-xl p-6 ${zone.color} bg-gray-800 shadow-xl`;
+
+                // 区域标题
+                const zoneTitle = document.createElement('h2');
+                zoneTitle.className = 'text-2xl font-bold mb-6 flex items-center gap-2';
+                zoneTitle.innerHTML = `<span class="text-3xl">📋</span>${zone.title}`;
+                zoneElement.appendChild(zoneTitle);
+
+                // 设备卡片网格
+                const unitsGrid = document.createElement('div');
+                unitsGrid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+
+                // 为每个设备创建卡片
+                zone.units.forEach((unit, unitIndex) => {
+                    // 创建卡片容器
+                    const cardContainer = document.createElement('div');
+                    const cardId = `card-${zoneIndex}-${unitIndex}`;
+                    cardContainer.id = cardId;
+                    unitsGrid.appendChild(cardContainer);
+
+                    // 获取设备数据（使用示例数据或默认空对象）
+                    const unitData = sampleData[unit.id] || {};
+                    const formattedData = {};
+                    
+                    // 格式化数据
+                    unit.tags.forEach(tag => {
+                        formattedData[tag] = unitData[tag] || '--';
+                    });
+
+                    // 创建卡片实例
+                    const card = new MachineCard(cardId, {
+                        name: unit.name,
+                        id: unit.id,
+                        data: formattedData,
+                        icon: unit.icon,
+                        status: Math.random() > 0.3 // 随机状态
+                    });
+
+                    // 保存卡片引用，便于后续更新
+                    window.dashboardCards = window.dashboardCards || [];
+                    window.dashboardCards.push({
+                        instance: card,
+                        unitId: unit.id
+                    });
+                });
+
+                zoneElement.appendChild(unitsGrid);
+                dashboardContent.appendChild(zoneElement);
+            });
+
+            // 模拟数据更新
+            setInterval(() => {
+                if (window.dashboardCards) {
+                    window.dashboardCards.forEach(({ instance, unitId }) => {
+                        // 随机更新状态
+                        const newStatus = Math.random() > 0.2;
+                        instance.updateStatus(newStatus);
+
+                        // 随机更新一些数据
+                        if (sampleData[unitId]) {
+                            const updatedData = {};
+                            Object.keys(sampleData[unitId]).forEach(key => {
+                                if (key.startsWith('r')) {
+                                    // 数值类型数据
+                                    const currentVal = parseFloat(sampleData[unitId][key]);
+                                    if (!isNaN(currentVal)) {
+                                        const change = (Math.random() - 0.5) * 10;
+                                        const newValue = (currentVal + change).toFixed(1);
+                                        updatedData[key] = `${newValue}${sampleData[unitId][key].match(/[^\d.]/g)?.join('') || ''}`;
+                                    }
+                                }
+                            });
+                            if (Object.keys(updatedData).length > 0) {
+                                instance.updateData(updatedData);
+                            }
+                        }
+                    });
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>

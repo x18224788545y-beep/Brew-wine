@@ -1,0 +1,12 @@
+# Brewery SCADA - Python 依赖
+# 核心依赖 (必须安装)
+Flask>=2.3.0
+cryptography>=41.0.0
+waitress>=3.0.0           # 生产级 WSGI 服务器 (多线程)
+
+# 生产环境可选依赖 (接入真实设备时取消注释)
+# pymysql>=1.1.0          # MySQL 数据库连接
+# opcua>=0.98.13          # OPC UA PLC 通信协议
+# pyModbusTCP>=0.2.1      # Modbus TCP 设备通信
+# snap7>=1.4.0            # Siemens S7 PLC 通信
+# influxdb>=5.3.0         # 时序数据库
