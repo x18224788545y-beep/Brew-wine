@@ -5,7 +5,7 @@ __pycache__/
 .env
 .env.local
 .ngrok_token
-dist/
+/dist/
 .vite/
 .vscode/
 .idea/
