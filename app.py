@@ -10,9 +10,16 @@ import webbrowser
 import threading
 from datetime import datetime
 
+# Fix Unicode output on Windows (GBK codec can't encode Vite's output)
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 print("--- BrewCraft SCADA v3.2 starting ---")
 try:
-    from flask import Flask, jsonify, render_template, request, session
+    from flask import Flask, jsonify, render_template, request, session, send_from_directory
 except ImportError as e:
     print("ERROR: pip install flask"); sys.exit(1)
 
@@ -22,18 +29,35 @@ try:
 except ImportError:
     HAS_PYMYSQL = False
 
+# ── Detect React frontend ──
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REACT_DIST = os.path.join(BASE_DIR, 'new-ui', 'dist')
+REACT_SRC = os.path.join(BASE_DIR, 'new-ui')
+HAS_REACT_BUILD = os.path.isfile(os.path.join(REACT_DIST, 'index.html'))
+
+if HAS_REACT_BUILD:
+    print("[OK] React build found -> serving from new-ui/dist/")
+    app = Flask(
+        __name__,
+        template_folder=REACT_DIST,
+        static_folder=REACT_DIST,
+        static_url_path='/'
+    )
+else:
+    print("[INFO] No React build. Will try Vite dev server.")
+    app = Flask(
+        __name__,
+        template_folder='.',
+        static_folder='.',
+        static_url_path='/'
+    )
+
 try:
     from opcua import Client, ua
     HAS_OPCUA = True
 except ImportError:
     HAS_OPCUA = False
 
-app = Flask(
-    __name__,
-    template_folder='.',
-    static_folder='.',
-    static_url_path='/'
-)
 app.secret_key = 'brewery-scada-3x-k9m'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
@@ -447,7 +471,25 @@ def api_setup_autostart():
 
 @app.route('/')
 def index():
+    if HAS_REACT_BUILD:
+        return send_from_directory(REACT_DIST, 'index.html')
     return render_template('index.html')
+
+# SPA fallback — serve React index.html for all non-API routes
+@app.route('/<path:path>')
+def serve_react(path):
+    if HAS_REACT_BUILD:
+        # Skip API routes
+        if path.startswith('api/'):
+            return jsonify({"error": "Not found"}), 404
+        fp = os.path.join(REACT_DIST, path)
+        if os.path.isfile(fp):
+            return send_from_directory(REACT_DIST, path)
+        return send_from_directory(REACT_DIST, 'index.html')
+    # No React build — try serving from root
+    if os.path.isfile(path):
+        return send_from_directory('.', path)
+    return jsonify({"error": "Not found"}), 404
 
 
 @app.route('/api/data')
@@ -845,6 +887,59 @@ def open_browser(url, delay=1.5):
     threading.Thread(target=_o, daemon=True).start()
 
 
+def start_vite_dev():
+    """Start Vite dev server as a background subprocess."""
+    pkg_json = os.path.join(REACT_SRC, 'package.json')
+    if not os.path.isfile(pkg_json):
+        print("[WARN] new-ui/package.json not found. Skipping Vite.")
+        return None
+
+    # Check node_modules exist
+    nm = os.path.join(REACT_SRC, 'node_modules')
+    if not os.path.isdir(nm):
+        print("[WARN] node_modules not found. Run: cd new-ui && npm install")
+        print("[WARN] Then run: cd new-ui && npm run build")
+        return None
+
+    try:
+        npm = 'npm.cmd' if sys.platform == 'win32' else 'npm'
+        proc = subprocess.Popen(
+            [npm, 'run', 'dev'],
+            cwd=REACT_SRC,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True, encoding='utf-8', errors='replace',
+        )
+        # Wait briefly for Vite to start
+        deadline = time.time() + 15
+        for line in proc.stdout:
+            if time.time() > deadline:
+                break
+            try:
+                print("[Vite] " + line.rstrip())
+            except UnicodeEncodeError:
+                # Windows GBK fallback: print ASCII-safe version
+                print("[Vite] " + line.rstrip().encode('ascii', errors='replace').decode('ascii'))
+            if 'Local:' in line or 'localhost:' in line:
+                print("[OK] Vite dev server started on http://localhost:5173")
+                return proc
+        # Check if process is still running
+        if proc.poll() is None:
+            print("[OK] Vite dev server started on http://localhost:5173")
+            return proc
+        else:
+            # Process exited — read remaining output for diagnostics
+            remaining = proc.stdout.read()
+            if remaining:
+                try:
+                    print("[Vite] " + remaining.strip())
+                except UnicodeEncodeError:
+                    print("[Vite] " + remaining.strip().encode('ascii', errors='replace').decode('ascii'))
+    except Exception as e:
+        print("[WARN] Failed to start Vite: " + str(e))
+    return None
+
+
 if __name__ == '__main__':
     host = os.environ.get('FLASK_HOST', '0.0.0.0')
     port = int(os.environ.get('FLASK_PORT', '5090'))
@@ -858,11 +953,32 @@ if __name__ == '__main__':
     print("--- Tunnel ---")
     tt = start_public_tunnel(port) or 'none'
 
+    # ── Frontend strategy ──
+    vite_proc = None
+    frontend_url = None
+
+    if HAS_REACT_BUILD:
+        frontend_url = 'http://localhost:' + str(port)
+        print("--- Frontend: Built React (new-ui/dist/) ---")
+        print("  " + frontend_url)
+    else:
+        print("--- Frontend: Starting Vite dev server ---")
+        vite_proc = start_vite_dev()
+        if vite_proc:
+            frontend_url = 'http://localhost:5173'
+        else:
+            frontend_url = 'http://localhost:' + str(port)
+            print("[INFO] Vite not available. Serving old frontend.")
+            print("[INFO] To use new React UI:")
+            print("        cd new-ui && npm install && npm run build")
+            print("        Then restart app.py")
+
     print("--- Starting ---")
     print("=" * 60)
     print("  BrewCraft SCADA v3.2")
-    print("  " + host + ":" + str(port) + " (all interfaces)")
-    print("  Local: http://localhost:" + str(port))
+    print("  Flask API: http://localhost:" + str(port))
+    if frontend_url:
+        print("  Frontend:  " + frontend_url)
     if pip != '127.0.0.1':
         print("  LAN:   http://" + pip + ":" + str(port))
         for ip in aips:
@@ -881,7 +997,7 @@ if __name__ == '__main__':
     print("  Ctrl+C to stop")
     print("")
 
-    open_browser('http://localhost:' + str(port))
+    open_browser(frontend_url)
 
     try:
         if not FLASK_DEBUG:
@@ -904,6 +1020,9 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         pass
     finally:
+        if vite_proc:
+            vite_proc.terminate()
+            print("  Vite stopped")
         if _tunnel_proc:
             _tunnel_proc.terminate()
             print("  Tunnel closed")

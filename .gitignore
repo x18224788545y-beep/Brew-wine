@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+.venv/
+*.pyc
+.env
+.env.local
+.ngrok_token
+dist/
+.vite/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+docker-compose.override.yml
+BrewCraft_CoDeSys_Export/

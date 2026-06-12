@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Light Mode (default) ===== */
+:root {
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #fafafa;
+  --text-primary: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #aeaeb2;
+  --border-subtle: #e5e5e7;
+  --border-default: #d2d2d7;
+  --accent: #0070c9;
+  --accent-light: #e8f2ff;
+  --accent-hover: #0059a3;
+  --green: #34c759;
+  --green-bg: #eaf9ef;
+  --amber: #ff9500;
+  --amber-bg: #fff4e5;
+  --red: #ff3b30;
+  --red-bg: #ffeeed;
+  --shadow-soft: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.04);
+  --shadow-medium: 0 1px 3px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+  --shadow-lift: 0 2px 6px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.08);
+}
+
+/* ===== Dark Mode ===== */
+.dark {
+  --bg-primary: #1c1c1e;
+  --bg-secondary: #2c2c2e;
+  --bg-tertiary: #3a3a3c;
+  --text-primary: #f5f5f7;
+  --text-secondary: #98989d;
+  --text-tertiary: #636366;
+  --border-subtle: #38383a;
+  --border-default: #48484a;
+  --accent: #0a84ff;
+  --accent-light: #1a3a5c;
+  --accent-hover: #409cff;
+  --green: #30d158;
+  --green-bg: #1a3a2a;
+  --amber: #ff9f0a;
+  --amber-bg: #3a2e1a;
+  --red: #ff453a;
+  --red-bg: #3a1a1a;
+  --shadow-soft: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+  --shadow-medium: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+  --shadow-lift: 0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
+}
+
+/* ===== Base ===== */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-tertiary) transparent;
+  }
+
+  *::-webkit-scrollbar { width: 4px; height: 4px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--text-tertiary);
+    border-radius: 2px;
+  }
+
+  body {
+    @apply bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased overflow-hidden;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+/* ===== Components ===== */
+@layer components {
+  /* Card — the basic building block */
+  .card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: var(--shadow-soft);
+    transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
+  }
+
+  .card:hover {
+    box-shadow: var(--shadow-medium);
+  }
+
+  .card-interactive {
+    @apply card cursor-pointer;
+  }
+
+  .card-interactive:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+
+  .card-interactive:active {
+    transform: translateY(0);
+  }
+
+  /* Glass card — subtle translucent effect */
+  .glass-card {
+    background: rgba(255,255,255,.72);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(0,0,0,.06);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.03), 0 8px 24px rgba(0,0,0,.04);
+  }
+
+  .dark .glass-card {
+    background: rgba(44,44,46,.72);
+    border: 1px solid rgba(255,255,255,.06);
+    box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 8px 24px rgba(0,0,0,.15);
+  }
+
+  /* Status dot */
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+
+  .status-dot.online {
+    background: var(--green);
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+
+  .status-dot.busy {
+    background: var(--amber);
+    animation: pulseDot 1s ease-in-out infinite;
+  }
+
+  .status-dot.offline {
+    background: var(--red);
+  }
+
+  /* Primary button */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold;
+    background: var(--accent);
+    color: #fff;
+    transition: all .2s ease;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    box-shadow: 0 4px 14px rgba(0,112,201,.25);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  /* Secondary button */
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    transition: all .2s ease;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  /* Section title */
+  .section-title {
+    @apply text-[22px] font-bold tracking-[-.02em] text-[var(--text-primary)];
+  }
+
+  .section-subtitle {
+    @apply text-[13px] text-[var(--text-secondary)] mt-1 font-normal;
+  }
+
+  /* Label chip */
+  .chip {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
